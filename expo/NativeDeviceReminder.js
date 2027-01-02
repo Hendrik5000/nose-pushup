@@ -6,11 +6,12 @@ import {
   REMINDER_MINUTES,
   normalizeDeviceReminder,
   deviceReminderActions,
+  reminderChannelSettingsAllowed,
   reminderTimeText,
 } from "./device-reminder-state";
 
-const loading = { status: "loading", remainingMs: 0, deliveryBlocked: false };
-const unavailable = { status: "unsupported", remainingMs: 0, deliveryBlocked: false };
+const loading = { status: "loading", remainingMs: 0, deliveryBlocked: false, channel: "unknown" };
+const unavailable = { ...loading, status: "unsupported" };
 const statusText = {
   loading: "Geräte-Erinnerung wird geprüft …",
   unsupported: "Auf diesem Gerät nicht verfügbar.",
@@ -27,7 +28,13 @@ const feedback = {
   permission: "Benachrichtigungsberechtigung fehlt.",
   disabled: "Benachrichtigungen sind ausgeschaltet.",
   cancelled: "Erinnerung abgebrochen.",
+  settings: "Android-Einstellungen geöffnet. Nur du kannst den Kanal ändern.",
   failed: "Aktion konnte nicht bestätigt werden.",
+};
+const channelText = {
+  new: "Der Kanal entsteht erst, wenn du eine Erinnerung planst.",
+  enabled: "Geräte-Erinnerungskanal eingeschaltet.",
+  disabled: "Geräte-Erinnerungskanal ausgeschaltet.",
 };
 
 export function NativeDeviceReminder({ bridge }) {
@@ -84,9 +91,16 @@ export function NativeDeviceReminder({ bridge }) {
     setNotice("");
     try {
       const fresh = await refresh();
-      if (!valid() || !deviceReminderActions(fresh?.status)[kind]) return;
+      if (!valid()) return;
       let result;
-      if (kind === "schedule") {
+      if (kind === "channel") {
+        if (!reminderChannelSettingsAllowed(fresh) || !bridge?.openDeviceReminderChannelSettings)
+          return;
+        result =
+          (await bridge.openDeviceReminderChannelSettings()) === true ? "settings" : "failed";
+      } else if (!deviceReminderActions(fresh?.status)[kind]) {
+        return;
+      } else if (kind === "schedule") {
         result = await bridge.scheduleDeviceReminder(minutes);
       } else {
         result = (await bridge.cancelDeviceReminder()) === true ? "cancelled" : "failed";
@@ -136,6 +150,16 @@ export function NativeDeviceReminder({ bridge }) {
       {actions.cancel && (
         <Action disabled={busy} press={() => act("cancel")}>
           Erinnerung abbrechen
+        </Action>
+      )}
+      {!!channelText[view.channel] && (
+        <Text style={{ color: "#babec4", fontSize: 13, lineHeight: 19 }}>
+          {channelText[view.channel]}
+        </Text>
+      )}
+      {reminderChannelSettingsAllowed(view) && !!bridge.openDeviceReminderChannelSettings && (
+        <Action disabled={busy} press={() => act("channel")}>
+          Geräte-Erinnerungskanal öffnen
         </Action>
       )}
       <Action disabled={busy} press={refresh}>

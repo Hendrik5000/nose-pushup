@@ -50,19 +50,30 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
         } catch (_: Exception) { promise.resolve("failed") }
     }
 
-    /** Only the actual Alo package and the existing, fixed timer channel can be opened. */
+    /** Only the actual Alo package and its two fixed existing channels can be opened.
+     * JavaScript never supplies a channel ID, and no setting is changed by the app. */
     @ReactMethod
     fun openNotificationSettings(channel: Boolean, promise: Promise) {
+        openOwnNotificationSettings(if (channel) channelId else null, promise)
+    }
+
+    @ReactMethod
+    fun openDeviceReminderChannelSettings(promise: Promise) {
+        openOwnNotificationSettings(DeviceReminder.CHANNEL, promise)
+    }
+
+    private fun openOwnNotificationSettings(targetChannel: String?, promise: Promise) {
         try {
             if (!available() || context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
                 promise.resolve(false); return
             }
-            if (channel && manager.getNotificationChannel(channelId) == null) {
+            if (targetChannel != null && ((targetChannel != channelId && targetChannel != DeviceReminder.CHANNEL) ||
+                manager.getNotificationChannel(targetChannel) == null)) {
                 promise.resolve(false); return
             }
-            val intent = Intent(if (channel) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            val intent = Intent(if (targetChannel != null) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                if (channel) putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                if (targetChannel != null) putExtra(Settings.EXTRA_CHANNEL_ID, targetChannel)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)

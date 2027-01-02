@@ -19,7 +19,7 @@ import java.util.UUID
 /** An explicitly requested, one-shot, device-local reminder. No account data, private text,
  * exact-alarm permission, repeating jobs, network, boot receiver or background service. */
 internal object DeviceReminder {
-    private const val CHANNEL = "alo_device_reminders"
+    const val CHANNEL = "alo_device_reminders"
     private const val ALARM_ID = 48128
     private const val NOTIFICATION_ID = 48129
     private const val ACTION = "app.lovable.nosypushup.DEVICE_REMINDER"
@@ -47,11 +47,21 @@ internal object DeviceReminder {
         return "idle"
     }
 
-    private fun response(status: String, remaining: Long = 0, blocked: Boolean = false): WritableMap =
+    private fun channelStatus(context: Context): String {
+        val channel = notifications(context).getNotificationChannel(CHANNEL)
+        return when {
+            channel == null -> "new"
+            channel.importance == NotificationManager.IMPORTANCE_NONE -> "disabled"
+            else -> "enabled"
+        }
+    }
+
+    private fun response(status: String, remaining: Long = 0, blocked: Boolean = false, channel: String = "unknown"): WritableMap =
         Arguments.createMap().apply {
             putString("status", status)
             putDouble("remainingMs", remaining.toDouble())
             putBoolean("deliveryBlocked", blocked)
+            putString("channel", channel)
         }
 
     private fun validDeadline(created: Long, due: Long, now: Long) =
@@ -62,6 +72,7 @@ internal object DeviceReminder {
         try {
             val ready = readiness(context)
             if (ready == "unsupported") return@synchronized response(ready)
+            val channel = channelStatus(context)
             val prefs = settings(context)
             val token = prefs.getString("token", null)
             val created = prefs.getLong("created", 0)
@@ -69,7 +80,7 @@ internal object DeviceReminder {
             val now = SystemClock.elapsedRealtime()
             val pending = existing(context)
             if (pending != null && token != null && validDeadline(created, due, now))
-                return@synchronized response("pending", (due - now).coerceAtLeast(0), ready != "idle")
+                return@synchronized response("pending", (due - now).coerceAtLeast(0), ready != "idle", channel)
             if (pending != null) {
                 alarms(context).cancel(pending)
                 pending.cancel()
@@ -78,7 +89,7 @@ internal object DeviceReminder {
             // due token during that tiny dispatch window; the receiver consumes it.
             if (token != null && (!validDeadline(created, due, now) || now < due))
                 prefs.edit().clear().commit()
-            response(ready)
+            response(ready, channel = channel)
         } catch (_: Exception) { response("failed") }
     }
 
