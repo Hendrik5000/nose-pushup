@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { randomUUID } from "expo-crypto";
+import { useWindowDimensions } from "react-native";
 import * as vault from "expo-secure-store";
-import { Pressable, Text, TextInput, View } from "./Theme";
+import { Pressable, Text, TextInput, View, useTheme } from "./Theme";
+import { draftFieldHeight, draftRemaining } from "./native-draft-layout";
 import { ToolButton } from "./NativeToolPanels";
 import { createDiaryStore, diaryMoods, diaryToday, DIARY_LIMIT } from "./native-diary";
 export const diaryStore = createDiaryStore(vault);
@@ -9,13 +11,14 @@ export const diaryStore = createDiaryStore(vault);
 const label = { color: "#fafafa", fontSize: 15, fontWeight: "600" };
 const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
 const field = {
-  minHeight: 130,
   borderWidth: 1,
   borderColor: "#ffffff24",
   borderRadius: 14,
-  padding: 14,
+  paddingHorizontal: 14,
+  paddingVertical: 10,
   color: "#fafafa",
   fontSize: 16,
+  lineHeight: 24,
   textAlignVertical: "top",
 };
 const dateLabel = (date) =>
@@ -29,6 +32,9 @@ function moodLook(level) {
 }
 
 export function NativeDiary({ tone, uid, current, today = diaryToday }) {
+  const { light } = useTheme();
+  const { fontScale = 1 } = useWindowDimensions();
+  const [inputHeight, setInputHeight] = useState(0);
   const [day, setDay] = useState(today),
     [rows, setRows] = useState([]),
     [ready, setReady] = useState(false),
@@ -53,6 +59,7 @@ export function NativeDiary({ tone, uid, current, today = diaryToday }) {
     setUndo(null);
     setMood(null);
     setText("");
+    setInputHeight(0);
     diaryStore
       .read(uid, allowed)
       .then((value) => {
@@ -149,16 +156,18 @@ export function NativeDiary({ tone, uid, current, today = diaryToday }) {
   if (!current()) return null;
   const actualDay = today(),
     dayChanged = actualDay !== day;
+  const remaining = draftRemaining(text, DIARY_LIMIT);
   return (
-    <View style={{ gap: 14 }}>
-      <Text style={label}>Wie war dein Tag?</Text>
+    <View style={{ gap: 18 }}>
       <View
         accessibilityRole="radiogroup"
+        accessibilityLabel="Wie war dein Tag?"
         style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
       >
         {diaryMoods.map(([value, name, emoji]) => (
           <Pressable
             key={value}
+            originalColors
             accessibilityRole="button"
             accessibilityLabel={name}
             accessibilityState={{ selected: mood === value, disabled }}
@@ -172,39 +181,43 @@ export function NativeDiary({ tone, uid, current, today = diaryToday }) {
             style={{
               flex: 1,
               minWidth: 44,
-              minHeight: 48,
+              minHeight: 60,
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: 14,
-              borderWidth: mood === value ? 2 : 1,
-              borderColor: mood === value ? tone.ink : "#ffffff24",
-              backgroundColor: "#242424",
+              borderRadius: 20,
+              borderWidth: 2,
+              borderColor: mood === value ? tone.ink : "transparent",
+              backgroundColor: mood === value ? tone.soft : light ? "#ededed" : "#242424",
             }}
           >
-            <Text style={{ fontSize: 23 }}>{emoji}</Text>
+            <Text style={{ fontSize: 16 }}>{emoji}</Text>
           </Pressable>
         ))}
       </View>
-      <Text style={label}>Heute · {dateLabel(day)}</Text>
-      <TextInput
-        value={text}
-        onChangeText={(value) => {
-          if (lease.current()) {
-            setText(value);
-            setNotice("");
-          }
-        }}
-        editable={!disabled}
-        maxLength={DIARY_LIMIT}
-        accessibilityLabel="Heute"
-        placeholder="Was war schön? Was war schwer?"
-        placeholderTextColor="#999"
-        multiline
-        style={field}
-      />
-      <Text style={sub}>
-        {text.length}/{DIARY_LIMIT}
-      </Text>
+      <View style={{ gap: 6 }}>
+        <Text style={label}>Heute</Text>
+        <TextInput
+          value={text}
+          onChangeText={(value) => {
+            if (lease.current()) {
+              setText(value);
+              if (!value) setInputHeight(0);
+              setNotice("");
+            }
+          }}
+          editable={!disabled}
+          maxLength={DIARY_LIMIT}
+          accessibilityLabel="Heute"
+          placeholder="Was war schön? Was war schwer?"
+          placeholderTextColor="#999"
+          multiline
+          onContentSizeChange={(event) => {
+            if (lease.current()) setInputHeight(event.nativeEvent.contentSize.height);
+          }}
+          style={{ ...field, height: draftFieldHeight(text ? inputHeight : 0, fontScale) }}
+        />
+        {remaining && <Text style={sub}>{remaining}</Text>}
+      </View>
       <ToolButton
         label={saved && !changed ? "Gespeichert" : "Speichern"}
         main
@@ -212,7 +225,7 @@ export function NativeDiary({ tone, uid, current, today = diaryToday }) {
         disabled={disabled || dayChanged || !changed || !(mood || text.trim())}
         onPress={save}
       />
-      {changed && (
+      {changed && (!!saved || !!text || dayChanged) && (
         <ToolButton label="Entwurf verwerfen" tone={tone} disabled={disabled} onPress={discard} />
       )}
       {saved && !changed && (
@@ -235,8 +248,8 @@ export function NativeDiary({ tone, uid, current, today = diaryToday }) {
       )}
       {dayChanged && (
         <Text style={sub}>
-          Der Tag hat gewechselt. Einen alten Entwurf erst verwerfen; der alte Eintrag wird nicht
-          überschrieben.
+          Der Tag hat gewechselt ({dateLabel(day)}). Einen alten Entwurf erst verwerfen; der alte
+          Eintrag wird nicht überschrieben.
         </Text>
       )}
       {!ready && !error && <Text style={sub}>Gerätedaten werden geladen …</Text>}

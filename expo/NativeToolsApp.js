@@ -369,6 +369,8 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
       tool.id === "recipes" ||
       tool.id === "score" ||
       tool.id === "prompts" ||
+      tool.id === "travel" ||
+      tool.id === "inbox" ||
       tool.id === "check",
     sheet = !studio && width < 640;
   // The panel is mounted only for real implementations. It is destroyed when
