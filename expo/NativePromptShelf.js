@@ -4,10 +4,16 @@ import * as vault from "expo-secure-store";
 import { Text, TextInput, View, Pressable } from "./Theme";
 import { ToolButton } from "./NativeToolPanels";
 import { travelChecklist, toggleTravelLine } from "./native-travel-checklist";
-import { createPromptShelf, PROMPT_COUNT, PROMPT_LIMIT } from "./native-prompt-shelf";
+import {
+  createPromptShelf,
+  copyInboxTravel,
+  PROMPT_COUNT,
+  PROMPT_LIMIT,
+} from "./native-prompt-shelf";
 
 export const promptShelf = createPromptShelf(vault);
 const travelShelf = createPromptShelf(vault, "travel");
+const inboxShelf = createPromptShelf(vault, "inbox");
 const label = { color: "#fafafa", fontSize: 15, fontWeight: "600" };
 const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
 const field = {
@@ -19,8 +25,9 @@ const field = {
   color: "#fafafa",
   fontSize: 16,
 };
-export function NativePromptShelf({ tone, uid, current, openMira, travel = false }) {
-  const shelf = travel ? travelShelf : promptShelf;
+export function NativePromptShelf({ tone, uid, current, openMira, travel = false, inbox = false }) {
+  const shelf = inbox ? inboxShelf : travel ? travelShelf : promptShelf;
+  const bodyLabel = inbox ? "Text oder Link" : travel ? "Buchungsnotizen und Checkliste" : "Prompt";
   const [rows, setRows] = useState([]),
     [ready, setReady] = useState(false),
     [loadedScope, setLoadedScope] = useState(null),
@@ -29,6 +36,8 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
     [editor, setEditor] = useState(null),
     [title, setTitle] = useState(""),
     [draft, setDraft] = useState(""),
+    [tag, setTag] = useState(""),
+    [notice, setNotice] = useState(""),
     [open, setOpen] = useState(true),
     [undo, setUndo] = useState(null);
   const lock = useRef(null),
@@ -50,6 +59,8 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
     setError("");
     setTitle("");
     setDraft("");
+    setTag("");
+    setNotice("");
     setEditor(null);
     setUndo(null);
     setOpen(true);
@@ -64,9 +75,11 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
       .catch(() => {
         if (allowed())
           setError(
-            travel
-              ? "Gerätedaten nicht lesbar. Gespeicherte Reisen bleiben unverändert."
-              : "Gerätedaten nicht lesbar. Vorhandene Vorlagen bleiben unverändert.",
+            inbox
+              ? "Gerätedaten nicht lesbar. Gespeicherte Einträge bleiben unverändert."
+              : travel
+                ? "Gerätedaten nicht lesbar. Gespeicherte Reisen bleiben unverändert."
+                : "Gerätedaten nicht lesbar. Vorhandene Vorlagen bleiben unverändert.",
           );
       });
     return () => {
@@ -81,6 +94,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
     lock.current = token;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const next = await shelf.change(uid, allowed, entry, randomUUID(), remove);
       if (!allowed()) return;
@@ -90,9 +104,11 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
       if (allowed())
         setError(
           e instanceof Error
-            ? travel
-              ? e.message.replace(/Vorlage/g, "Reise").replace(/Prompt/g, "Buchungsnotizen")
-              : e.message
+            ? inbox
+              ? e.message.replace(/Vorlage/g, "Eintrag").replace(/Prompt/g, "Text oder Link")
+              : travel
+                ? e.message.replace(/Vorlage/g, "Reise").replace(/Prompt/g, "Buchungsnotizen")
+                : e.message
             : "Speichern fehlgeschlagen.",
         );
     } finally {
@@ -104,6 +120,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
     setEditor(null);
     setTitle("");
     setDraft("");
+    setTag("");
   }
   function save() {
     if (disabled || !title.trim()) return;
@@ -112,6 +129,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
       version: editor?.version ?? "",
       title: title.trim(),
       text: draft,
+      ...(inbox ? { tag: tag.trim() } : {}),
     };
     void change(entry, false, () => {
       clear();
@@ -120,13 +138,14 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
   }
   function select(row) {
     if (disabled || !isCurrent() || !alive.current) return;
-    if (title || draft || editor) {
+    if (title || draft || tag || editor) {
       setError("Bitte den aktuellen Entwurf zuerst speichern oder verwerfen.");
       return;
     }
     setEditor(row);
     setTitle(row.title);
     setDraft(row.text);
+    setTag(inbox ? row.tag : "");
     setOpen(true);
     setError("");
   }
@@ -141,6 +160,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
   function handoff(row) {
     if (
       travel ||
+      inbox ||
       disabled ||
       !isCurrent() ||
       !alive.current ||
@@ -148,7 +168,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
       lock.current === alive.current
     )
       return;
-    if (title || draft || editor) {
+    if (title || draft || tag || editor) {
       setError("Bitte den aktuellen Entwurf zuerst speichern oder verwerfen.");
       return;
     }
@@ -162,19 +182,65 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
           : "Mira konnte nicht geöffnet werden. Vorhandener Text bleibt erhalten.",
     );
   }
+  async function copyTrip(entry) {
+    const token = alive.current;
+    const allowed = () => token !== null && alive.current === token && isCurrent();
+    if (
+      !inbox ||
+      disabled ||
+      title ||
+      draft ||
+      tag ||
+      editor ||
+      lock.current === token ||
+      !allowed()
+    )
+      return;
+    lock.current = token;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await copyInboxTravel(
+        inboxShelf,
+        travelShelf,
+        uid,
+        allowed,
+        entry,
+        randomUUID(),
+        randomUUID(),
+      );
+      if (allowed()) setNotice("Zur Reisemappe kopiert.");
+    } catch (e) {
+      if (allowed()) setError(e instanceof Error ? e.message : "Kopie fehlgeschlagen.");
+    } finally {
+      if (lock.current === token) lock.current = null;
+      if (allowed()) setBusy(false);
+    }
+  }
   if (!isCurrent()) return null;
   if (loadedScope !== capturedScope) return <Text style={sub}>Gerätedaten werden geladen …</Text>;
   return (
     <View style={{ gap: 16 }}>
       <Text style={sub}>
-        {travel
-          ? "Buchungen und Packliste. Auch ohne Internet auf diesem Gerät verfügbar."
-          : "Fragen an Mira, die du öfter brauchst. Gesendet wird erst, wenn du es in Mira tust."}
+        {inbox
+          ? "Text und Links an einem Ort. Einfügen oder schreiben."
+          : travel
+            ? "Buchungen und Packliste. Auch ohne Internet auf diesem Gerät verfügbar."
+            : "Fragen an Mira, die du öfter brauchst. Gesendet wird erst, wenn du es in Mira tust."}
       </Text>
       <ToolButton
-        label={editor ? "Eintrag bearbeiten" : travel ? "Neue Reise" : "Neue Vorlage"}
+        label={
+          editor
+            ? "Eintrag bearbeiten"
+            : inbox
+              ? "Neuer Eintrag"
+              : travel
+                ? "Neue Reise"
+                : "Neue Vorlage"
+        }
         tone={tone}
-        disabled={disabled || !!editor || (open && (!!title || !!draft))}
+        disabled={disabled || !!editor || (open && (!!title || !!draft || !!tag))}
         onPress={() => setOpen(!open)}
       />
       {open && (
@@ -188,19 +254,40 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
             accessibilityLabel="Titel"
             style={field}
           />
-          <Text style={label}>{travel ? "Buchungsnotizen und Checkliste" : "Prompt"}</Text>
+          <Text style={label}>{bodyLabel}</Text>
           <TextInput
             value={draft}
             onChangeText={setDraft}
             editable={!disabled}
             maxLength={PROMPT_LIMIT}
-            accessibilityLabel={travel ? "Buchungsnotizen und Checkliste" : "Prompt"}
-            placeholder={travel ? "Zug 8:14 Uhr, Gleis 5" : "Erkläre mir … in drei Sätzen."}
+            accessibilityLabel={bodyLabel}
+            placeholder={
+              inbox
+                ? "Einfügen oder schreiben"
+                : travel
+                  ? "Zug 8:14 Uhr, Gleis 5"
+                  : "Erkläre mir … in drei Sätzen."
+            }
             placeholderTextColor="#999"
             multiline
             textAlignVertical="top"
             style={{ ...field, minHeight: 112 }}
           />
+          {inbox && (
+            <>
+              <Text style={label}>Ordner</Text>
+              <TextInput
+                value={tag}
+                onChangeText={setTag}
+                editable={!disabled}
+                maxLength={60}
+                accessibilityLabel="Ordner"
+                placeholder="Zum Beispiel Schule"
+                placeholderTextColor="#999"
+                style={field}
+              />
+            </>
+          )}
           {travel && (
             <ToolButton
               label="Zeile zum Abhaken"
@@ -222,7 +309,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
             disabled={disabled || !title.trim() || (!editor && rows.length >= PROMPT_COUNT)}
             onPress={save}
           />
-          {!!(title || draft || editor) && (
+          {!!(title || draft || tag || editor) && (
             <ToolButton
               label="Verwerfen"
               tone={tone}
@@ -242,6 +329,11 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
           {error}
         </Text>
       )}
+      {!!notice && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {notice}
+        </Text>
+      )}
       {rows.map((entry) => (
         <View
           key={entry.id}
@@ -252,6 +344,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
             backgroundColor: "#232323",
           }}
         >
+          {inbox && !!entry.tag && <Text style={sub}>{entry.tag}</Text>}
           <Text accessibilityRole="header" style={label}>
             {entry.title}
           </Text>
@@ -273,7 +366,16 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
               </Text>
             )
           )}
-          {!travel && (
+          {inbox && (
+            <ToolButton
+              label="In die Reisemappe"
+              accessibilityLabel={entry.title + " in die Reisemappe"}
+              tone={tone}
+              disabled={disabled || !!title || !!draft || !!tag || !!editor}
+              onPress={() => void copyTrip(entry)}
+            />
+          )}
+          {!travel && !inbox && (
             <ToolButton
               label="In Mira öffnen"
               accessibilityLabel={entry.title + " in Mira öffnen"}
@@ -310,13 +412,15 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
         />
       )}
       <Text style={sub}>
-        {travel
-          ? "Nur auf diesem Gerät und in diesem Konto gespeichert. Keine Dateianhänge, separate Offline-Datei oder Web-Synchronisierung verfügbar. Bis zu 25 kurze Reisen, maximal " +
-            PROMPT_LIMIT +
-            " Zeichen je Reise."
-          : "Nur auf diesem Gerät und in diesem Konto gespeichert. Noch keine Synchronisierung mit der Website. Bis zu 25 kurze Vorlagen, maximal " +
-            PROMPT_LIMIT +
-            " Zeichen je Prompt."}
+        {inbox
+          ? "Nur auf diesem Gerät und in diesem Konto gespeichert. Dateien, Android-Teilen-Empfang, Alo-Sammlungen und Web-Synchronisierung noch nicht verfügbar."
+          : travel
+            ? "Nur auf diesem Gerät und in diesem Konto gespeichert. Keine Dateianhänge, separate Offline-Datei oder Web-Synchronisierung verfügbar. Bis zu 25 kurze Reisen, maximal " +
+              PROMPT_LIMIT +
+              " Zeichen je Reise."
+            : "Nur auf diesem Gerät und in diesem Konto gespeichert. Noch keine Synchronisierung mit der Website. Bis zu 25 kurze Vorlagen, maximal " +
+              PROMPT_LIMIT +
+              " Zeichen je Prompt."}
       </Text>
     </View>
   );

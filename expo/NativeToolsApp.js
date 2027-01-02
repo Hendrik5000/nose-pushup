@@ -485,6 +485,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "world" && <NativeWorld {...{ tone, uid, current }} />}
               {tool.id === "prompts" && <NativePromptShelf {...{ tone, uid, current, openMira }} />}
               {tool.id === "travel" && <NativePromptShelf travel {...{ tone, uid, current }} />}
+              {tool.id === "inbox" && <NativePromptShelf inbox {...{ tone, uid, current }} />}
               {tool.id === "diary" && <NativeDiary {...{ tone, uid, current }} />}
               {tool.id === "capsule" && <NativeCapsule {...{ tone, uid, current }} />}
             </ScrollView>

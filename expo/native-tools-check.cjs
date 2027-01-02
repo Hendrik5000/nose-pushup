@@ -378,6 +378,72 @@ async function run() {
     reset();
   }
   {
+    const { NativePromptShelf } = load("./NativePromptShelf");
+    let inbox = true,
+      owner = "share-ui",
+      valid = true;
+    const screen = () =>
+      render(NativePromptShelf, {
+        tone: nativeToolColors(180, false),
+        uid: owner,
+        current: () => valid,
+        inbox,
+        travel: !inbox,
+        openMira: () => {
+          throw Error("No Mira handoff");
+        },
+      });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    screen();
+    await settle();
+    field(screen(), "Titel", "Link 1");
+    field(screen(), "Text oder Link", "https://example.invalid/untrusted");
+    field(screen(), "Ordner", "Schule");
+    press(screen(), "Speichern");
+    await settle();
+    assert(text(screen()).includes("Schule"));
+    assert(text(screen()).includes("https://example.invalid/untrusted"));
+    assert(!text(screen()).includes("In Mira öffnen"));
+    press(screen(), "Link 1 in die Reisemappe");
+    await settle();
+    assert(text(screen()).includes("Zur Reisemappe kopiert."));
+    const old = screen();
+    inbox = false;
+    assert(!text(screen()).includes("Schule"));
+    await settle();
+    assert(text(screen()).includes("Link 1"));
+    assert(text(screen()).includes("https://example.invalid/untrusted"));
+    assert(!text(screen()).includes("Schule"));
+    inbox = true;
+    screen();
+    await settle();
+    press(old, "Link 1 in die Reisemappe");
+    await settle();
+    assert.equal(JSON.parse(storage.get("tools.travel.share-ui")).length, 1);
+    owner = "share-other";
+    assert(!text(screen()).includes("Link 1"));
+    await settle();
+    assert(!text(screen()).includes("Link 1"));
+    owner = "share-ui";
+    screen();
+    await settle();
+    press(screen(), "Link 1 bearbeiten");
+    field(screen(), "Ordner", "Reise");
+    press(screen(), "Änderungen speichern");
+    await settle();
+    assert(text(screen()).includes("Reise"));
+    press(screen(), "Link 1 löschen");
+    await settle();
+    assert(!text(screen()).includes("Link 1"));
+    press(screen(), "Rückgängig");
+    await settle();
+    assert(text(screen()).includes("Link 1"));
+    assert.equal(JSON.parse(storage.get("tools.inbox.share-ui"))[0].tag, "Reise");
+    valid = false;
+    assert.equal(screen(), null);
+    reset();
+  }
+  {
     const { NativeDiary, diaryStore } = load("./NativeDiary");
     let day = "2027-01-02",
       valid = true;
@@ -638,6 +704,7 @@ async function run() {
       "countdown",
       "diary",
       "grades",
+      "inbox",
       "life",
       "max",
       "metronome",
