@@ -58,6 +58,35 @@ class VisualGuards(unittest.TestCase):
             "sha256": hashlib.sha256(b"synthetic test").hexdigest(),
         }
 
+    def test_startup_diagnostics_scope_and_redaction(self):
+        def xml(*packages):
+            return ('<hierarchy>' + ''.join(
+                f'<node package="{p}" bounds="[0,0][780,1600]" visible-to-user="true"/>'
+                for p in packages) + '</hierarchy>').encode()
+        self.assertEqual(visual.startup_packages(xml(visual.APP_ID,"com.android.systemui")),
+                         {"appVisible":True,"launcherVisible":False,"systemVisible":True})
+        self.assertEqual(visual.startup_packages(xml("com.android.launcher3")),
+                         {"appVisible":False,"launcherVisible":True,"systemVisible":False})
+        self.assertIsNone(visual.startup_packages(xml("another.app")))
+        self.assertIsNone(visual.startup_packages(xml(visual.APP_ID,"another.app")))
+        log = "\n".join([
+            "E/AndroidRuntime( 2): Process: another.app, PID: 2",
+            "E/AndroidRuntime( 2): java.lang.IllegalStateException: unrelated",
+            f"E/AndroidRuntime( 3): Process: {visual.APP_ID}, PID: 3",
+            "E/AndroidRuntime( 3): java.lang.IllegalStateException: unable to load https://example.test/secret user@example.test",
+            "E/AndroidRuntime( 2): Caused by: unrelated",
+            "E/AndroidRuntime( 3): at com.example.App.start(App.java:2)",
+            "I/Other( 3): do not inspect",
+        ])
+        self.assertEqual(visual.startup_crash_lines(log),[
+            "java.lang.IllegalStateException: unable to load [redacted] [redacted]",
+            "at com.example.App.start(App.java:2)",
+        ])
+        self.assertEqual(visual.startup_crash_lines("E/AndroidRuntime( 2): unrelated"),[])
+        with patch.object(visual,"command",return_value=b"List of devices attached\nother-device device\n"), patch.object(visual,"shell") as shell:
+            visual.diagnostic_startup(None,"offline-menu")
+            shell.assert_not_called()
+
     def test_artifact_identity_and_digest(self):
         info = self.info()
         actual, apk = visual.metadata(MemoryRoot(info, b"synthetic test"))
