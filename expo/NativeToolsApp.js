@@ -73,7 +73,7 @@ const sub = { fontSize: 13, lineHeight: 18, color: "#bbb" };
 const validFavorites = (value) => validNativeToolPreferences(value, 6);
 const validRecent = (value) => validNativeToolPreferences(value, 4);
 
-function Action({ label, Icon, press, selected = false, disabled = false, round = false }) {
+function Action({ label, Icon, press, selected = false, disabled = false }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -86,11 +86,39 @@ function Action({ label, Icon, press, selected = false, disabled = false, round 
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: selected ? "#264260" : round ? "#080809" : "transparent",
+        backgroundColor: selected ? "#264260" : "transparent",
         opacity: disabled || pressed ? 0.5 : 1,
       })}
     >
       <Tint icon={Icon} size={22} color="white" />
+    </Pressable>
+  );
+}
+// The close control follows the Web dialog's own circular surface. Keep
+// its real 44dp target, clip Android's focus/ripple highlight, and place it
+// independently of long titles without changing the usable text column.
+export function ToolDialogClose({ close, light, sheet }) {
+  return (
+    <Pressable
+      originalColors
+      accessibilityRole="button"
+      accessibilityLabel="Werkzeug schließen"
+      onPress={close}
+      android_ripple={{ color: light ? "#00000018" : "#ffffff20", borderless: false, radius: 22 }}
+      style={({ pressed }) => ({
+        ...center,
+        alignSelf: "flex-start",
+        marginTop: sheet ? -12 : -14,
+        marginRight: -10,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        overflow: "hidden",
+        backgroundColor: light ? "#e9e9ea" : "#080809",
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <X size={18} color={light ? "#4b4b4b" : "#bdbdbd"} strokeWidth={2} />
     </Pressable>
   );
 }
@@ -507,7 +535,7 @@ export function ToolModal({
                     {tool.description}
                   </Text>
                 </View>
-                <Action label="Werkzeug schließen" Icon={X} press={close} round />
+                <ToolDialogClose {...{ close, light, sheet }} />
               </View>
             )}
             <ScrollView
