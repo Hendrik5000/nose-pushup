@@ -1,0 +1,5 @@
+# Native Schnellaktionen – echte lokale Abläufe
+
+Vier tatsächlich vorhandene Zielaktionen aus der Web-Liste: Schnellablage, Überall suchen, Sammlungen und Mira-Frage nur als Entwurf. Keine bloßen Platzhalter für die noch fehlende native Tagesübersicht oder Trainingsplan-Verknüpfung. Erstellen, bearbeiten, Filter/Suche, Duplizieren als ungespeicherter Entwurf, Entfernen und Rückgängig; explizite Ausführung erst nach geprüftem exaktem lokalen Eintragsstand. Mira wird nicht gesendet, bestehender Prompt bleibt geschützt über vorhandenen appweiten Handoff.
+
+Eigener verschlüsselter Geräte-/Besitzer-Speicher `tools.shortcuts.<owner>` mit der bereits geprüften seriellen Revisionsprüfung, strikter Ziel-Allowlist, nur Titel bis 100 Zeichen und Mira-Text bis 2.000 Zeichen, max. 25 kurze Aktionen/gemeinsames Speicherlimit. Keine Kontodaten migriert, kein Web-Sync, keine externen Dienste, keine zusätzlichen Rechte. Native und Web sind hier noch nicht vollständig gleich. Tests mit synthetischen Konten, Revisionskonflikt, veralteten Formularcallbacks, Navigation und nur Entwurf, Bearbeiten/Kopie/Rückgängig, 320/390/768 dp in beiden Themes.

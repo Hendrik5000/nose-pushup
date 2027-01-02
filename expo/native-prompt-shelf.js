@@ -1,4 +1,5 @@
 // Device-only, owner- and tool-scoped text notebooks. No API or cloud traffic.
+import { validShortcutPayload } from "./native-shortcut-definition.js";
 export const PROMPT_LIMIT = 2000;
 export const PROMPT_COUNT = 25;
 const KEY_LIMIT = 10000;
@@ -9,9 +10,13 @@ const titleValid = (v) =>
   typeof v === "string" && v.length <= 150 && !!v && v.trim() === v && !/[\x00-\x1f\x7f]/.test(v);
 export const promptValid = (v) =>
   typeof v === "string" && v.length <= PROMPT_LIMIT && !/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/.test(v);
-const validKind = (kind) => kind === "prompts" || kind === "travel" || kind === "inbox";
+const validKind = (kind) =>
+  kind === "prompts" || kind === "travel" || kind === "inbox" || kind === "shortcuts";
 const validTag = (tag) =>
   typeof tag === "string" && tag.length <= 60 && tag === tag.trim() && !/[\x00-\x1f\x7f]/.test(tag);
+const hasTag = (kind) => kind === "inbox" || kind === "shortcuts";
+const validKindEntry = (row, kind) =>
+  kind === "inbox" ? validTag(row.tag) : kind === "shortcuts" ? validShortcutPayload(row) : true;
 export function validPrompts(rows, kind = "prompts") {
   return (
     validKind(kind) &&
@@ -20,8 +25,8 @@ export function validPrompts(rows, kind = "prompts") {
     rows.every(
       (row) =>
         row &&
-        Object.keys(row).length === (kind === "inbox" ? 5 : 4) &&
-        (kind !== "inbox" || validTag(row.tag)) &&
+        Object.keys(row).length === (hasTag(kind) ? 5 : 4) &&
+        validKindEntry(row, kind) &&
         idValid(row.id) &&
         idValid(row.version) &&
         titleValid(row.title) &&
@@ -39,7 +44,7 @@ export function changePrompt(rows, entry, replacementVersion, remove = false, ki
     !idValid(replacementVersion) ||
     !titleValid(entry.title) ||
     !promptValid(entry.text) ||
-    (kind === "inbox" && !validTag(entry.tag))
+    !validKindEntry(entry, kind)
   )
     throw Error("Titel oder Prompt prüfen.");
   const found = rows.find((row) => row.id === entry.id);
@@ -54,7 +59,7 @@ export function changePrompt(rows, entry, replacementVersion, remove = false, ki
           version: replacementVersion,
           title: entry.title,
           text: entry.text,
-          ...(kind === "inbox" ? { tag: entry.tag } : {}),
+          ...(hasTag(kind) ? { tag: entry.tag } : {}),
         },
         ...rows.filter((row) => row.id !== entry.id),
       ];
