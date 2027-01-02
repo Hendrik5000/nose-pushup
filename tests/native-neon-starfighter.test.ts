@@ -46,9 +46,7 @@ test("actual projectile hit increments score, combo, charge, mission only once",
   const s = createSession(),
     g = createRun(s, rng);
   const hit = () => {
-    g.enemies = [
-      { x: 0.5, y: 0.25, v: 0, hp: 1, elite: false, t: 0, cool: 60 },
-    ];
+    g.enemies = [{ x: 0.5, y: 0.25, v: 0, hp: 1, elite: false, t: 0, cool: 60 }];
     g.shots = [{ x: 0.5, y: 0.25, vx: 0, vy: 0, dmg: 1 }];
     step(g, s, 0.016, rng);
   };

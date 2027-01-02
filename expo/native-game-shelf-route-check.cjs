@@ -63,15 +63,13 @@ const mock = {
     GAME_INPUT_OPTIONS: [],
   },
 };
-const compiled = babel.transformSync(
-  fs.readFileSync(__dirname + "/GameShelf.js", "utf8"),
-  { plugins: [jsx, cjs], babelrc: false, configFile: false },
-).code;
+const compiled = babel.transformSync(fs.readFileSync(__dirname + "/GameShelf.js", "utf8"), {
+  plugins: [jsx, cjs],
+  babelrc: false,
+  configFile: false,
+}).code;
 const ex = {};
-new Function("require", "exports", compiled)(
-  (name) => mock[name] ?? "Icon",
-  ex,
-);
+new Function("require", "exports", compiled)((name) => mock[name] ?? "Icon", ex);
 function nodes(node, p) {
   if (!node) return [];
   if (Array.isArray(node)) return node.flatMap((x) => nodes(x, p));
@@ -88,8 +86,7 @@ for (let i = 0; i < games.length; i++) {
     cursor = 0;
     return ex.GameShelf({ uid: "u", current });
   };
-  const card = () =>
-    nodes(render(), (n) => n.props.accessibilityLabel === games[i].title)[0];
+  const card = () => nodes(render(), (n) => n.props.accessibilityLabel === games[i].title)[0];
   const before = count;
   card().props.onPress();
   assert.equal(count, before);

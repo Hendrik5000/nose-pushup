@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  AppState,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { AppState, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -95,9 +87,7 @@ function Card({ name, desc, price, selected, onPress, done }) {
         <Txt style={{ fontWeight: "700" }}>{name}</Txt>
         <Txt style={{ color: muted, fontSize: 13, marginTop: 3 }}>{desc}</Txt>
       </View>
-      <Txt style={{ color: selected ? cyan : gold, fontWeight: "700" }}>
-        {price}
-      </Txt>
+      <Txt style={{ color: selected ? cyan : gold, fontWeight: "700" }}>{price}</Txt>
     </>
   );
   const style = {
@@ -156,15 +146,7 @@ function Stage({ g, w, h }) {
         />
       ))}
       {Array.from({ length: Math.floor(h / 42) + 1 }, (_, i) => (
-        <Line
-          key={"hy" + i}
-          x1={0}
-          y1={i * 42}
-          x2={w}
-          y2={i * 42}
-          stroke="#fff"
-          opacity={0.025}
-        />
+        <Line key={"hy" + i} x1={0} y1={i * 42} x2={w} y2={i * 42} stroke="#fff" opacity={0.025} />
       ))}
       {g.stars.map((s, i) => (
         <Rect
@@ -189,23 +171,10 @@ function Stage({ g, w, h }) {
           >
             {hack.done ? "ZUGRIFF GEWÄHRT" : "SEKTOR-HACK"}
           </SvgText>
-          <SvgText
-            x={cx}
-            y={cy - r - 14}
-            textAnchor="middle"
-            fill="#a7b6d5"
-            fontSize={12}
-          >
+          <SvgText x={cx} y={cy - r - 14} textAnchor="middle" fill="#a7b6d5" fontSize={12}>
             Tippe, wenn die Nadel im grünen Sektor ist
           </SvgText>
-          <Circle
-            cx={cx}
-            cy={cy}
-            r={r}
-            fill="none"
-            stroke="#ffffff20"
-            strokeWidth={12}
-          />
+          <Circle cx={cx} cy={cy} r={r} fill="none" stroke="#ffffff20" strokeWidth={12} />
           <Path
             d={"M" + a.join(" ") + " A" + r + " " + r + " 0 0 1 " + b.join(" ")}
             fill="none"
@@ -273,14 +242,7 @@ function Stage({ g, w, h }) {
                 strokeWidth={2}
               />
             ) : (
-              <Rect
-                key={i}
-                x={p.x * w - 1.5}
-                y={p.y * h}
-                width={3}
-                height={12}
-                fill="#fb7185"
-              />
+              <Rect key={i} x={p.x * w - 1.5} y={p.y * h} width={3} height={12} fill="#fb7185" />
             ),
           )}
           {g.boss && (
@@ -309,13 +271,7 @@ function Stage({ g, w, h }) {
                 stroke="#fb7185"
                 strokeWidth={2}
               />
-              <Rect
-                x={-w * 0.11}
-                y={-h * 0.05}
-                width={w * 0.22}
-                height={4}
-                fill="#ffffff22"
-              />
+              <Rect x={-w * 0.11} y={-h * 0.05} width={w * 0.22} height={4} fill="#ffffff22" />
               <Rect
                 x={-w * 0.11}
                 y={-h * 0.05}
@@ -377,24 +333,12 @@ function Stage({ g, w, h }) {
                     .join(" ")}
                   fill="#0891b2"
                 />
-                <Ellipse
-                  cx={side * pw * 0.28}
-                  cy={ph / 2 + 4}
-                  rx={3}
-                  ry={9}
-                  fill={gold}
-                />
+                <Ellipse cx={side * pw * 0.28} cy={ph / 2 + 4} rx={3} ry={9} fill={gold} />
               </G>
             ))}
             <Ellipse cy={-4} rx={4} ry={8} fill={cyan} />
             {g.stun > 0 && (
-              <Circle
-                r={pw * 1.5}
-                stroke="#a78bfa"
-                opacity={0.5}
-                fill="none"
-                strokeWidth={3}
-              />
+              <Circle r={pw * 1.5} stroke="#a78bfa" opacity={0.5} fill="none" strokeWidth={3} />
             )}
           </G>
           {g.particles.map((p, i) => (
@@ -417,9 +361,7 @@ function Stage({ g, w, h }) {
               fontWeight="bold"
               opacity={0.4 + 0.5 * Math.abs(Math.sin(g.warning / 12))}
             >
-              {"SEKTOR " +
-                fmt(g.wave) +
-                (g.boss ? " — BOSS IM ANFLUG" : " INCOMING")}
+              {"SEKTOR " + fmt(g.wave) + (g.boss ? " — BOSS IM ANFLUG" : " INCOMING")}
             </SvgText>
           )}
         </>
@@ -432,9 +374,7 @@ function Bar({ label, value, color, onPress, disabled }) {
     <>
       <View style={{ ...row, justifyContent: "space-between" }}>
         <Txt style={{ color: "#a7b6d5", fontSize: 11 }}>{label}</Txt>
-        <Txt style={{ fontSize: 11, fontWeight: "700" }}>
-          {Math.round(value)}%
-        </Txt>
+        <Txt style={{ fontSize: 11, fontWeight: "700" }}>{Math.round(value)}%</Txt>
       </View>
       <View
         style={{
@@ -479,12 +419,9 @@ export function NeonStarfighter({ current = true }) {
     game = useRef(null),
     [, refresh] = useState(0),
     [tab, setTab] = useState("Status"),
-    [status, setStatus] = useState(
-      "Bereit im Hangar — Klasse wählen und Mission starten.",
-    );
+    [status, setStatus] = useState("Bereit im Hangar — Klasse wählen und Mission starten.");
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const isCurrent = () =>
-    typeof current === "function" ? current() : current !== false;
+  const isCurrent = () => (typeof current === "function" ? current() : current !== false);
   const g = game.current,
     s = session.current;
   const rerender = () => refresh((n) => n + 1);
@@ -557,16 +494,13 @@ export function NeonStarfighter({ current = true }) {
           gap: 12,
         }}
       >
-        <Txt style={{ textAlign: "center", fontSize: 30, fontWeight: "700" }}>
-          Neon Starfighter
-        </Txt>
+        <Txt style={{ textAlign: "center", fontSize: 30, fontWeight: "700" }}>Neon Starfighter</Txt>
         <Txt style={{ textAlign: "center", fontSize: 15, color: muted }}>
           Wähle dein Schiff und rüste es auf.
         </Txt>
         <View style={{ ...row, justifyContent: "space-between" }}>
           <Txt style={{ color: muted }}>
-            Credits{" "}
-            <Txt style={{ color: gold, fontWeight: "700" }}>{s.credits}</Txt>
+            Credits <Txt style={{ color: gold, fontWeight: "700" }}>{s.credits}</Txt>
           </Txt>
           <Txt style={{ color: muted }}>
             Rang <Txt style={{ fontWeight: "700" }}>{rank(s.credits)}</Txt>
@@ -645,20 +579,9 @@ export function NeonStarfighter({ current = true }) {
                 key={id}
                 name={u.name}
                 desc={
-                  u.desc +
-                  (s.weapon === id
-                    ? " · Ausgerüstet"
-                    : s.owned[id]
-                      ? " · Bereit"
-                      : "")
+                  u.desc + (s.weapon === id ? " · Ausgerüstet" : s.owned[id] ? " · Bereit" : "")
                 }
-                price={
-                  s.weapon === id
-                    ? "Aktiv"
-                    : s.owned[id]
-                      ? "Ausrüsten"
-                      : u.price + " C"
-                }
+                price={s.weapon === id ? "Aktiv" : s.owned[id] ? "Ausrüsten" : u.price + " C"}
                 selected={s.weapon === id}
                 onPress={() => {
                   setStatus(purchase(s, "weapon", id));
@@ -727,9 +650,7 @@ export function NeonStarfighter({ current = true }) {
             </>
           )}
           {tab === "KI-Kern" && (
-            <View
-              style={{ backgroundColor: panel, padding: 12, borderRadius: 14 }}
-            >
+            <View style={{ backgroundColor: panel, padding: 12, borderRadius: 14 }}>
               <Txt>
                 <Txt style={{ fontWeight: "700", color: cyan }}>KI-Kern: </Txt>
                 {advice(null, s)}
@@ -785,9 +706,7 @@ export function NeonStarfighter({ current = true }) {
         >
           <View>
             <Txt style={{ fontSize: 11 }}>Alo Arcade</Txt>
-            <Txt style={{ fontWeight: "700", fontSize: 16 }}>
-              Neon Starfighter
-            </Txt>
+            <Txt style={{ fontWeight: "700", fontSize: 16 }}>Neon Starfighter</Txt>
           </View>
           <Btn onPress={hangar} label="Zum Hangar">
             Hangar
@@ -815,15 +734,11 @@ export function NeonStarfighter({ current = true }) {
                 color: label === "Credits" ? gold : muted,
               }}
             >
-              {label}{" "}
-              <Txt style={{ fontSize: 11, fontWeight: "700" }}>{value}</Txt>
+              {label} <Txt style={{ fontSize: 11, fontWeight: "700" }}>{value}</Txt>
             </Txt>
           ))}
         </View>
-        <View
-          style={{ flex: 1 }}
-          onLayout={(e) => setSize(e.nativeEvent.layout)}
-        >
+        <View style={{ flex: 1 }} onLayout={(e) => setSize(e.nativeEvent.layout)}>
           <View
             accessibilityLabel="Spielfeld, Schiff mit Finger bewegen"
             style={{
@@ -839,9 +754,7 @@ export function NeonStarfighter({ current = true }) {
             onResponderMove={(e) => move(e, false)}
             onResponderTerminationRequest={() => false}
           >
-            {size.width > 0 && size.height > 0 && (
-              <Stage g={g} w={size.width} h={size.height} />
-            )}
+            {size.width > 0 && size.height > 0 && <Stage g={g} w={size.width} h={size.height} />}
           </View>
           <View
             pointerEvents="box-none"
@@ -867,11 +780,7 @@ export function NeonStarfighter({ current = true }) {
               }}
             >
               <View style={{ width: "46%" }}>
-                <Bar
-                  label="Schild"
-                  value={(100 * g.shield) / g.maxShield}
-                  color={cyan}
-                />
+                <Bar label="Schild" value={(100 * g.shield) / g.maxShield} color={cyan} />
                 <Bar
                   label="EMP"
                   value={g.emp}
@@ -930,9 +839,7 @@ export function NeonStarfighter({ current = true }) {
               }}
             >
               <Txt style={{ fontSize: 18, fontWeight: "700" }}>Pause</Txt>
-              <Txt style={{ fontSize: 12, color: muted }}>
-                Weiter mit der Schaltfläche
-              </Txt>
+              <Txt style={{ fontSize: 12, color: muted }}>Weiter mit der Schaltfläche</Txt>
             </View>
           )}
           {g.mode === "gameover" && (
@@ -952,9 +859,7 @@ export function NeonStarfighter({ current = true }) {
                 gap: 14,
               }}
             >
-              <Txt
-                style={{ fontSize: 30, fontWeight: "700", textAlign: "center" }}
-              >
+              <Txt style={{ fontSize: 30, fontWeight: "700", textAlign: "center" }}>
                 Mission beendet
               </Txt>
               {g.record && (
@@ -985,9 +890,7 @@ export function NeonStarfighter({ current = true }) {
                     }}
                   >
                     <Txt style={{ color: muted, fontSize: 11 }}>{label}</Txt>
-                    <Txt style={{ fontSize: 22, fontWeight: "700" }}>
-                      {value}
-                    </Txt>
+                    <Txt style={{ fontSize: 22, fontWeight: "700" }}>{value}</Txt>
                   </View>
                 ))}
               </View>

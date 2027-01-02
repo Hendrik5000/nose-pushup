@@ -36,47 +36,12 @@ export const UPGRADES = {
   combo: { name: "Combo-Prozessor", desc: "Combo-Fenster +", price: 150 },
 };
 export const MISSIONS = [
-  [
-    "first",
-    "🎯",
-    "Erster Abschuss",
-    "Zerstöre 1 Gegner",
-    50,
-    (g) => g.kills >= 1,
-  ],
-  [
-    "kills25",
-    "🎯",
-    "Rettungsschwarm",
-    "Zerstöre 25 Gegner",
-    150,
-    (g) => g.kills >= 25,
-  ],
-  [
-    "score10k",
-    "💯",
-    "Zehntausend",
-    "Erreiche 10.000 Punkte",
-    300,
-    (g) => g.score >= 10000,
-  ],
+  ["first", "🎯", "Erster Abschuss", "Zerstöre 1 Gegner", 50, (g) => g.kills >= 1],
+  ["kills25", "🎯", "Rettungsschwarm", "Zerstöre 25 Gegner", 150, (g) => g.kills >= 25],
+  ["score10k", "💯", "Zehntausend", "Erreiche 10.000 Punkte", 300, (g) => g.score >= 10000],
   ["wave5", "🧭", "Sektor 5", "Erreiche Sektor 5", 200, (g) => g.wave >= 5],
-  [
-    "boss",
-    "👾",
-    "Kernbrecher",
-    "Besiege einen Sektor-Boss",
-    500,
-    (g) => g.bossKills >= 1,
-  ],
-  [
-    "combo10",
-    "⚡",
-    "Kettenkommando",
-    "Erreiche Combo x10",
-    250,
-    (g) => g.maxCombo >= 10,
-  ],
+  ["boss", "👾", "Kernbrecher", "Besiege einen Sektor-Boss", 500, (g) => g.bossKills >= 1],
+  ["combo10", "⚡", "Kettenkommando", "Erreiche Combo x10", 250, (g) => g.maxCombo >= 10],
 ];
 export const AVATARS = ["🌌", "🚀", "👾", "🛸", "⭐", "☄️"];
 export function rank(credits) {
@@ -91,8 +56,7 @@ export function rank(credits) {
           : "Rekrut";
 }
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-const nearby = (a, b, x, y) =>
-  Math.abs(a.x - b.x) < x && Math.abs(a.y - b.y) < y;
+const nearby = (a, b, x, y) => Math.abs(a.x - b.x) < x && Math.abs(a.y - b.y) < y;
 export const createSession = () => ({
   credits: 0,
   best: 0,
@@ -105,15 +69,12 @@ export const createSession = () => ({
   missions: {},
 });
 export function purchase(session, kind, key) {
-  const item = (
-    kind === "weapon" ? WEAPONS : kind === "upgrade" ? UPGRADES : {}
-  )[key];
+  const item = (kind === "weapon" ? WEAPONS : kind === "upgrade" ? UPGRADES : {})[key];
   if (!item || !Object.hasOwn(kind === "weapon" ? WEAPONS : UPGRADES, key))
     return "Ungültige Auswahl";
   if (kind === "weapon") {
     if (!session.owned[key]) {
-      if (session.credits < item.price)
-        return "Nicht genug Credits für " + item.name;
+      if (session.credits < item.price) return "Nicht genug Credits für " + item.name;
       session.credits -= item.price;
       session.owned[key] = true;
     }
@@ -122,8 +83,7 @@ export function purchase(session, kind, key) {
   }
   const level = session.up[key];
   if (level >= 5) return "Maximale Stufe erreicht.";
-  if (session.credits < item.price * level)
-    return "Nicht genug Credits für " + item.name;
+  if (session.credits < item.price * level) return "Nicht genug Credits für " + item.name;
   session.credits -= item.price * level;
   session.up[key]++;
   return item.name + " auf Stufe " + session.up[key] + " ausgebaut.";
@@ -195,21 +155,13 @@ export function createRun(session, random = Math.random) {
   return g;
 }
 export function aim(g, x, y) {
-  if (
-    g.mode !== "playing" ||
-    g.paused ||
-    !Number.isFinite(x) ||
-    !Number.isFinite(y)
-  )
-    return;
+  if (g.mode !== "playing" || g.paused || !Number.isFinite(x) || !Number.isFinite(y)) return;
   g.ship = { x: clamp(x, 0.05, 0.95), y: clamp(y, 0.18, 0.92) };
 }
 export function pause(g, value) {
   if (g.mode === "playing" || g.mode === "hacking") {
     g.paused = value;
-    g.status = value
-      ? "Pause — zum Fortsetzen Weiter wählen."
-      : "Weiter geht's.";
+    g.status = value ? "Pause — zum Fortsetzen Weiter wählen." : "Weiter geht's.";
   }
 }
 function rewardMissions(g, s) {
@@ -303,13 +255,7 @@ export function discharge(g, s, random = Math.random) {
   return true;
 }
 export function step(g, s, seconds, random = Math.random) {
-  if (
-    g.paused ||
-    g.mode === "gameover" ||
-    !Number.isFinite(seconds) ||
-    seconds <= 0
-  )
-    return;
+  if (g.paused || g.mode === "gameover" || !Number.isFinite(seconds) || seconds <= 0) return;
   const dt = Math.min(0.032, seconds),
     frames = dt * 60;
   for (const star of g.stars) {
@@ -484,11 +430,9 @@ export function step(g, s, seconds, random = Math.random) {
 export function advice(g, s) {
   if (g?.mode === "playing" && g.boss)
     return "Boss im Anflug — weiche den Plasma-Kugeln seitlich aus.";
-  if (g?.shield < g?.maxShield * 0.35)
-    return "Schild kritisch — sammle grüne Reparatur-Würfel.";
+  if (g?.shield < g?.maxShield * 0.35) return "Schild kritisch — sammle grüne Reparatur-Würfel.";
   if (g?.emp >= 100) return "EMP voll geladen — tippe die violette Leiste.";
-  if (s.credits >= 600 && !s.owned.scatter)
-    return "600 Credits reichen für das Streu-Feuer-Array.";
+  if (s.credits >= 600 && !s.owned.scatter) return "600 Credits reichen für das Streu-Feuer-Array.";
   if (s.up.shield < 3 && s.credits >= 200 * s.up.shield)
     return "Investiere in die Schild-Matrix — Überleben schlägt Feuerkraft.";
   return "Halte die Mitte des Feldes und sammle Powerups zwischen den Wellen.";
