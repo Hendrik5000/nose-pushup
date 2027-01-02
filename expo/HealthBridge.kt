@@ -30,7 +30,7 @@ class HealthUsageActivity : Activity() {
             textSize = 17f
             text = """Gesundheitsdaten in Alo
 
-Auf deinen Wunsch liest Alo die heutigen Summen für Schritte, aktive Energie und Schlaf aus Health Connect. Die Abfrage läuft nur, wenn du den Import öffnest. Alo schreibt keine Werte in Health Connect.
+Auf deinen Wunsch liest Alo nur die von dir ausgewählten heutigen Summen für Schritte, aktive Energie und Schlaf aus Health Connect. Die Abfrage läuft nur beim ausdrücklichen Laden der Auswahl. Alo schreibt keine Werte in Health Connect.
 
 Zusätzlich kannst du einzeln den heutigen durchschnittlichen Puls, die Distanz, die Trainingsdauer und das durchschnittliche Gewicht abfragen. Diese zusätzliche Vorschau bleibt ausschließlich auf diesem Gerät.
 
@@ -46,7 +46,19 @@ Du kannst die Leserechte in den Android-Einstellungen unter Health Connect jeder
 class HealthBridge(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     override fun getName() = "AloHealth"
     @ReactMethod
-    fun readToday(promise: Promise) = readAggregates(setOf("STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"), false, promise)
+    fun readToday(promise: Promise) = readAggregates(setOf("STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"), false, false, promise)
+
+    @ReactMethod
+    fun readSelectedToday(requested: ReadableArray, promise: Promise) {
+        val allowed = setOf("STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP")
+        val values = requested.toArrayList()
+        if (values.isEmpty() || values.size > allowed.size || values.any { it !is String || it !in allowed } ||
+            values.toSet().size != values.size) {
+            promise.reject("invalid", "Ungültige Auswahl.")
+            return
+        }
+        readAggregates(values.filterIsInstance<String>().toSet(), false, true, promise)
+    }
 
     @ReactMethod
     fun readExtendedToday(requested: ReadableArray, promise: Promise) {
@@ -57,13 +69,13 @@ class HealthBridge(private val context: ReactApplicationContext) : ReactContextB
             promise.reject("invalid", "Ungültige Auswahl.")
             return
         }
-        readAggregates(values.filterIsInstance<String>().toSet(), true, promise)
+        readAggregates(values.filterIsInstance<String>().toSet(), true, true, promise)
     }
 
-    private fun readAggregates(requested: Set<String>, extended: Boolean, promise: Promise) {
+    private fun readAggregates(requested: Set<String>, extended: Boolean, scoped: Boolean, promise: Promise) {
         try {
             if (context.packageName.endsWith(".emulator")) return promise.reject("missing", "Health Connect ist im isolierten Test deaktiviert.")
-            if (extended && context.lifecycleState != LifecycleState.RESUMED) return promise.reject("read", "Bitte öffne Alo erneut.")
+            if (scoped && context.lifecycleState != LifecycleState.RESUMED) return promise.reject("read", "Bitte öffne Alo erneut.")
             val service = context.getSystemService(HealthConnectManager::class.java)
                 ?: return promise.reject("missing", "Health Connect ist nicht verfügbar.")
             val zone = ZoneId.systemDefault()
@@ -78,17 +90,24 @@ class HealthBridge(private val context: ReactApplicationContext) : ReactContextB
             var failures = 0
             var successes = 0
             fun next() {
+                if (scoped && context.lifecycleState != LifecycleState.RESUMED) {
+                    promise.reject("read", "Bitte öffne Alo erneut.")
+                    return
+                }
                 if (jobs.isNotEmpty()) jobs.removeAt(0).invoke()
-                else if (failures > 0 && (!extended || successes == 0)) promise.reject("read", "Health Connect konnte nicht gelesen werden.")
+                else if (failures > 0 && (!scoped || successes == 0)) promise.reject("read", "Health Connect konnte nicht gelesen werden.")
                 else {
-                    if (extended) result.putBoolean("partial", failures > 0)
+                    if (scoped) result.putBoolean("partial", failures > 0)
                     promise.resolve(result)
                 }
             }
             fun <T:Any> add(permission:String, metric:AggregationType<T>, key:String, convert:(T)->Double) {
                 if (permission !in requested || context.checkSelfPermission("android.permission.health.READ_"+permission) != PackageManager.PERMISSION_GRANTED) return
                 jobs.add {
-                    try {
+                    // Permissions may have changed while an earlier aggregate was running.
+                    if (context.checkSelfPermission("android.permission.health.READ_"+permission) != PackageManager.PERMISSION_GRANTED) {
+                        failures++; next()
+                    } else try {
                         val query = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(metric).build()
                         service.aggregate(query,context.mainExecutor,object:OutcomeReceiver<AggregateRecordsResponse<T>,HealthConnectException>{
                             override fun onResult(response:AggregateRecordsResponse<T>){

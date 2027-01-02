@@ -884,7 +884,7 @@ for (const word of ["Einladungen", "Anrufe", "Updates", "Freunde hinzufügen"])
 console.log("Inbox JSX passed");
 
 cache["react-native"].Platform = { OS: "android", Version: 34 };
-cache["react-native"].NativeModules = { AloHealth: {} };
+cache["react-native"].NativeModules = { AloHealth: { readSelectedToday: async () => ({}) } };
 const { Health } = load("./Health");
 const originalState = react.useState;
 for (const width of [320, 394, 768]) {
@@ -894,7 +894,7 @@ for (const width of [320, 394, 768]) {
     "Schrittziel",
     "Schlafschuld",
     "Fitness & Erholung",
-    "Heutige Werte laden",
+    "Ausgewählte heutige Werte laden",
   ].entries()) {
     const today = load("./health-data").localDay();
     const values = [
@@ -916,7 +916,9 @@ for (const width of [320, 394, 768]) {
     ];
     let index = 0;
     react.useState = (initial) => [index < values.length ? values[index++] : initial, () => {}];
-    const screen = JSON.stringify(Health({ uid: "test" }));
+    const screen = JSON.stringify(
+      Health({ uid: "test", account: { owner: "test", epoch: 1, current: () => true } }),
+    );
     assert(screen.includes(word), word);
   }
 }

@@ -913,7 +913,9 @@ export function Health({ uid, go, account }) {
           <Text style={heading}>Datenquellen verbinden</Text>
           <Connect
             uid={uid}
-            key={day}
+            account={account}
+            day={day}
+            key={uid + ":" + (account?.epoch ?? "none") + ":" + day}
             entry={entry}
             update={(item) => {
               set((old) =>
@@ -947,14 +949,31 @@ export function Health({ uid, go, account }) {
 
 import { Platform, NativeModules, PermissionsAndroid } from "react-native";
 import { saveImport } from "./health-data";
-const metrics = { steps: "Schritte", active_kcal: "Aktive kcal", sleep_min: "Schlaf (min)" };
-function Connect({ uid, entry, update }) {
+import { BASE_HEALTH, readBaseHealth } from "./health-base-scope";
+
+function Connect({ uid, account, day, entry, update }) {
   const [preview, set] = useState(null),
     [selected, select] = useState([]),
+    [chosen, choose] = useState([]),
     [status, info] = useState(""),
     [busy, wait] = useState(false);
   const live = useRef(true),
-    lock = useRef(false);
+    lock = useRef(false),
+    lease = useRef({ account, uid, day }),
+    chosenRef = useRef(chosen),
+    selectedRef = useRef(selected),
+    previewRef = useRef(preview);
+  lease.current = { account, uid, day };
+  const valid = () =>
+    live.current &&
+    account?.owner === uid &&
+    lease.current.uid === uid &&
+    lease.current.day === day &&
+    lease.current.account?.owner === uid &&
+    lease.current.account.epoch === account.epoch &&
+    localDay() === day &&
+    account.current() &&
+    lease.current.account.current();
   useEffect(() => {
     live.current = true;
     return () => {
@@ -962,66 +981,108 @@ function Connect({ uid, entry, update }) {
     };
   }, []);
   const available =
-    Platform.OS === "android" && Platform.Version >= 34 && !!NativeModules.AloHealth;
+    Platform.OS === "android" &&
+    Platform.Version >= 34 &&
+    typeof NativeModules.AloHealth?.readSelectedToday === "function";
+  function setPreview(next) {
+    previewRef.current = next;
+    set(next);
+  }
+  function setSelected(next) {
+    selectedRef.current = next;
+    select(next);
+  }
+  function clearPreview() {
+    setPreview(null);
+    setSelected([]);
+  }
   async function run(task) {
-    if (lock.current) return;
+    if (!valid() || lock.current) return;
     lock.current = true;
     wait(true);
     info("");
     try {
       await task();
     } catch (err) {
-      if (live.current)
+      if (valid())
         info(
           err instanceof HealthEntryInputError
             ? err.message
-            : err.code === "denied"
-              ? "Keine Leserechte erteilt."
-              : err.code === "missing"
-                ? "Health Connect ist nicht verfügbar."
-                : "Vorgang nicht bestätigt. Bitte prüfe die Berechtigungen und die Verbindung.",
+            : "Vorgang nicht bestätigt. Bitte prüfe die Berechtigungen und die Verbindung.",
         );
     } finally {
       lock.current = false;
-      if (live.current) wait(false);
+      if (valid()) wait(false);
     }
   }
   async function load() {
-    set(null);
-    select([]);
-    await PermissionsAndroid.requestMultiple(
-      ["STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"].map(
-        (n) => "android.permission.health.READ_" + n,
-      ),
+    if (!valid() || chosenRef.current !== chosen || !chosen.length) return;
+    clearPreview();
+    const result = await readBaseHealth({
+      ids: chosen,
+      day,
+      current: () => valid() && chosenRef.current === chosen,
+      permissions: (names) => PermissionsAndroid.requestMultiple(names),
+      read: (ids) => NativeModules.AloHealth.readSelectedToday(ids),
+    });
+    if (!valid() || chosenRef.current !== chosen || result.status === "stale") return;
+    if (result.status === "denied") return info("Keine Leserechte erteilt.");
+    if (result.status === "changedDay")
+      return info("Der Tag hat sich geändert. Bitte erneut laden.");
+    if (result.status === "failed") return info("Health Connect konnte nicht gelesen werden.");
+    if (!result.preview) return info("Heute sind keine freigegebenen Messwerte verfügbar.");
+    const data = result.preview;
+    setPreview(data);
+    setSelected(
+      BASE_HEALTH.filter((m) => data[m.key] > 0 && !(entry?.[m.key] > 0)).map((m) => m.key),
     );
-    if (!live.current) return;
-    const data = await NativeModules.AloHealth.readToday();
-    if (!live.current) return;
-    const keys = Object.keys(metrics).filter((k) => Number.isFinite(data[k]));
-    if (!keys.length) {
-      info("Heute sind keine Messwerte verfügbar.");
-      return;
-    }
-    set(data);
-    select(keys.filter((k) => data[k] > 0 && !(entry?.[k] > 0)));
+    if (result.partial) info("Nicht alle ausgewählten Messwerte waren freigegeben oder verfügbar.");
   }
   async function save() {
-    const saved = await saveImport(db, uid, preview, selected);
-    if (!live.current) return;
+    const current = () =>
+      valid() && previewRef.current === preview && selectedRef.current === selected;
+    if (!preview || !selected.length || !current()) return;
+    const saved = await saveImport(db, uid, preview, selected, current);
+    if (!current()) return;
     update(saved);
-    set(null);
+    clearPreview();
     info("Gesundheitsdaten gespeichert ✓");
   }
+  if (!valid()) return null;
   return (
     <View style={panel}>
       <Text style={heading}>Health Connect</Text>
       <Text style={sub}>
         {available
-          ? "Heutige Schritte, aktive Energie und Schlaf aus Health Connect lesen. Nur ausgewählte Werte werden beim Speichern an dein Alo-Konto übertragen."
-          : "Der direkte Import benötigt Android 14 oder neuer. Bereits im Konto gespeicherte Messungen sind im Verlauf sichtbar."}
+          ? "Wähle, welche heutigen Werte Alo jetzt auf deinem Gerät lesen darf. Nur ausdrücklich ausgewählte Vorschauwerte werden beim Speichern an dein Alo-Konto übertragen."
+          : "Der direkte Import benötigt Android 14 oder neuer und eine unterstützte App-Version. Bereits im Konto gespeicherte Messungen sind im Verlauf sichtbar."}
       </Text>
       {available && (
-        <Button active label="Heutige Werte laden" disabled={busy} action={() => run(load)} />
+        <>
+          {BASE_HEALTH.map((m) => (
+            <Button
+              key={m.id}
+              label={m.label + " lesen"}
+              active={chosen.includes(m.id)}
+              disabled={busy}
+              action={() => {
+                if (!valid() || lock.current) return;
+                const old = chosenRef.current;
+                const next = old.includes(m.id) ? old.filter((x) => x !== m.id) : [...old, m.id];
+                chosenRef.current = next;
+                choose(next);
+                clearPreview();
+                info("");
+              }}
+            />
+          ))}
+          <Button
+            active
+            label="Ausgewählte heutige Werte laden"
+            disabled={busy || !chosen.length}
+            action={() => run(load)}
+          />
+        </>
       )}
       {!!preview && (
         <>
@@ -1030,33 +1091,42 @@ function Connect({ uid, entry, update }) {
             Ausgewählte Werte ersetzen die entsprechenden Messungen für diesen Tag. Die Datenquelle
             wechselt zu Health Connect.
           </Text>
-          {Object.keys(metrics)
-            .filter((k) => Number.isFinite(preview[k]))
-            .map((k) => {
-              const on = selected.includes(k);
-              return (
-                <Button
-                  key={k}
-                  disabled={busy}
-                  active={on}
-                  label={
-                    (on ? "✓ " : "") +
-                    metrics[k] +
-                    " · " +
-                    formatPlain(preview[k]) +
-                    (entry?.[k] > 0 ? " (bisher " + formatPlain(entry[k]) + ")" : "")
-                  }
-                  action={() => select(on ? selected.filter((x) => x !== k) : [...selected, k])}
-                />
-              );
-            })}
+          {BASE_HEALTH.filter((m) => Number.isFinite(preview[m.key])).map((m) => {
+            const k = m.key;
+            const on = selected.includes(k);
+            return (
+              <Button
+                key={k}
+                disabled={busy}
+                active={on}
+                label={
+                  (on ? "✓ " : "") +
+                  m.label +
+                  " · " +
+                  formatPlain(preview[k]) +
+                  (entry?.[k] > 0 ? " (bisher " + formatPlain(entry[k]) + ")" : "")
+                }
+                action={() => {
+                  if (!valid() || lock.current || previewRef.current !== preview) return;
+                  const old = selectedRef.current;
+                  setSelected(old.includes(k) ? old.filter((x) => x !== k) : [...old, k]);
+                }}
+              />
+            );
+          })}
           <Button
             active
             disabled={busy || !selected.length}
             label="Im Alo-Konto speichern"
             action={() => run(save)}
           />
-          <Button label="Abbrechen" disabled={busy} action={() => set(null)} />
+          <Button
+            label="Abbrechen"
+            disabled={busy}
+            action={() => {
+              if (valid() && !lock.current) clearPreview();
+            }}
+          />
         </>
       )}
       {!!status && (
@@ -1067,10 +1137,11 @@ function Connect({ uid, entry, update }) {
       <Button
         label="Health Connect öffnen"
         action={async () => {
+          if (!valid() || lock.current) return;
           try {
             await Linking.sendIntent("android.health.connect.action.HEALTH_HOME_SETTINGS");
           } catch {
-            Alert.alert("Health Connect ist auf diesem Gerät nicht verfügbar.");
+            if (valid()) Alert.alert("Health Connect ist auf diesem Gerät nicht verfügbar.");
           }
         }}
       />

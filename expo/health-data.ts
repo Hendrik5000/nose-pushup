@@ -284,10 +284,13 @@ export async function saveImport(
   uid: string,
   preview: Record<string, unknown>,
   selected: string[],
+  current: () => boolean = () => true,
 ) {
+  if (!current()) throw new Error();
   const patch = importPatch(preview, selected, localDay());
   const auth = await db.auth.getSession();
-  if (auth.error || auth.data.session?.user.id !== uid) throw new Error();
+  if (!current() || auth.error || auth.data.session?.user.id !== uid || preview.day !== localDay())
+    throw new Error();
   const result = await db
     .from("health_entries")
     .upsert(
@@ -296,6 +299,6 @@ export async function saveImport(
     )
     .select("day,steps,active_kcal,weight_kg,sleep_min,source")
     .single();
-  if (result.error || result.data?.day !== preview.day) throw new Error();
+  if (!current() || result.error || result.data?.day !== preview.day) throw new Error();
   return result.data;
 }
