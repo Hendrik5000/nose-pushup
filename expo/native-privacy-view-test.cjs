@@ -152,4 +152,65 @@ module.exports = async function ({
       assert(!localExportShareable(actualExport, b, () => true, ["prompts"]));
     }
   reset();
+  // Actual production readers: explicitly chosen daily areas use the same
+  // serialized device store, and never expose the other account or other area.
+  const { nativeDailyStore } = load("./native-daily-store");
+  const planId = "00000000-0000-4000-8000-000000000033";
+  const meal = {
+    id: planId,
+    title: "Owner lesson",
+    kind: "lesson",
+    day: "2027-01-02",
+    start: "09:00",
+    end: "10:00",
+  };
+  await nativeDailyStore.change(
+    a,
+    "freetime",
+    () => true,
+    () => [meal],
+  );
+  await nativeDailyStore.change(
+    b,
+    "freetime",
+    () => true,
+    () => [{ ...meal, title: "Foreign lesson" }],
+  );
+  await nativeDailyStore.change(
+    a,
+    "shopping",
+    () => true,
+    () => [{ name: "Unselected private item", done: false }],
+  );
+  owner = a;
+  shares = [];
+  const realProps = {
+    uid: a,
+    current: () => owner === a,
+    tone: tools(-70, false),
+    now,
+    share: async (v) => {
+      shares.push(v);
+    },
+  };
+  render(NativePrivacy, realProps);
+  let actualTree = render(NativePrivacy, realProps);
+  assert(text(actualTree).includes("Alltag, Schule und Training"));
+  press(actualTree, "Freie Zeit");
+  actualTree = render(NativePrivacy, realProps);
+  press(actualTree, "Export vorbereiten");
+  await tick();
+  actualTree = render(NativePrivacy, realProps);
+  assert(!text(actualTree).includes("Owner lesson"));
+  assert.equal(shares.length, 0);
+  press(actualTree, "JSON im Android-Freigabedialog teilen");
+  await tick();
+  assert.equal(shares.length, 1);
+  const scope = JSON.parse(shares[0]);
+  assert.deepEqual(scope.areas, [{ id: "freetime", rows: [meal] }]);
+  assert(!shares[0].includes("Foreign lesson") && !shares[0].includes("Unselected private item"));
+  storage.delete("tools.daily.freetime." + a);
+  storage.delete("tools.daily.freetime." + b);
+  storage.delete("tools.daily.shopping." + a);
+  reset();
 };
