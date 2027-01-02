@@ -163,6 +163,21 @@ assert(guarded["native-launcher-linking.js"].includes("getInitialURL: async () =
 assert(!guarded["native-launcher-linking.js"].includes('from "react-native"'));
 assert.equal(guarded["AloQuickAccessWidget.kt"], "package app.lovable.nosypushup\n");
 assert.equal(guarded["DeviceCheck.kt"], offlineSources["DeviceCheck.kt"]);
+assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
+assert.equal(
+  guarded["native-capsule-date-bridge.js"],
+  offlineSources["native-capsule-date-bridge.js"],
+);
+for (const file of ["CapsuleDatePicker.kt", "native-capsule-date-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review local capsule date picker/,
+  );
+
 assert(guarded["NativeConnectionCheck.js"].includes("NativeModules.AloDeviceCheck"));
 assert.throws(
   () =>
