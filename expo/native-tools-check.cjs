@@ -1477,6 +1477,19 @@ async function run() {
           .maxHeight,
         nativeToolDialogMaxHeight(dimensions.height, 330, false),
       );
+      const roundClose = nodes(
+        measured,
+        (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Werkzeug schließen",
+      )[0];
+      const closeStyle = roundClose.props.style({ pressed: false });
+      assert.equal(closeStyle.width, 44);
+      assert.equal(closeStyle.height, 44);
+      assert.equal(closeStyle.borderRadius, 22);
+      assert.equal(closeStyle.overflow, "hidden");
+      assert.equal(closeStyle.backgroundColor, mode ? "#e9e9ea" : "#080809");
+      assert.equal(closeStyle.marginTop, width < 640 ? -12 : -14);
+      assert.equal(closeStyle.marginRight, -10);
+      assert.equal(roundClose.props.android_ripple.borderless, false);
       press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
       for (const id of [

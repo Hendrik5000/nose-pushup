@@ -449,7 +449,7 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
                     placeholderTextColor="#999"
                     style={{
                       fontWeight: "700",
-                      fontSize: 24,
+                      fontSize: 22,
                       fontVariant: ["tabular-nums"],
                       color: "#fafafa",
                       textAlign: "center",
@@ -576,8 +576,8 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
       )}
       {!state.ready && !state.error && <Text style={note}>Gerätewerte werden geladen …</Text>}
       <Text style={note}>
-        Miss immer an derselben Stelle und zur gleichen Tageszeit. Verschlüsselt und kontogebunden
-        auf diesem Gerät · kein Web-Sync. {BODY_MAX_ROWS} Werte, keine automatische Löschung.
+        Immer an derselben Stelle zur gleichen Tageszeit messen. Nur auf diesem Gerät verschlüsselt
+        und kontogebunden · kein Web-Sync. {BODY_MAX_ROWS} Werte, keine automatische Löschung.
       </Text>
     </View>
   );
