@@ -2326,11 +2326,24 @@ async function run() {
     const calls = [];
     let status = "idle";
     let remainingMs = 0;
+    let channel = "new";
+    let blocked = false;
+    let nativeSettingsOpened = true;
     const bridge = {
-      getDeviceReminderStatus: async () => ({ status, remainingMs, deliveryBlocked: false }),
+      getDeviceReminderStatus: async () => ({
+        status,
+        remainingMs,
+        deliveryBlocked: blocked,
+        channel,
+      }),
+      openDeviceReminderChannelSettings: async () => {
+        calls.push(["channel-settings"]);
+        return nativeSettingsOpened;
+      },
       scheduleDeviceReminder: async (minutes) => {
         calls.push(["schedule", minutes]);
         status = "pending";
+        channel = "enabled";
         remainingMs = minutes * 60000;
         return "scheduled";
       },
@@ -2347,6 +2360,7 @@ async function run() {
     let ui = screen();
     assert(text(ui).includes("Keine Geräte-Erinnerung"));
     assert.deepEqual(calls, []);
+    assert(!text(ui).includes("Geräte-Erinnerungskanal öffnen"));
     press(ui, "30 Min.");
     ui = screen();
     press(ui, "Erinnerung planen");
@@ -2355,14 +2369,39 @@ async function run() {
     assert.deepEqual(calls, [["schedule", 30]]);
     assert(text(ui).includes("frühestens in 30 Min."));
     assert(!text(ui).includes("Erinnerung planen"));
+    assert(text(ui).includes("Geräte-Erinnerungskanal eingeschaltet"));
+    channel = "disabled";
+    blocked = true;
+    press(ui, "Geräte-Erinnerungskanal öffnen");
+    await settle();
+    ui = screen();
+    assert.deepEqual(calls, [["schedule", 30], ["channel-settings"]]);
+    assert(text(ui).includes("Android blockiert derzeit die Zustellung"));
+    assert(text(ui).includes("Geräte-Erinnerungskanal ausgeschaltet"));
+    nativeSettingsOpened = false;
+    press(ui, "Geräte-Erinnerungskanal öffnen");
+    await settle();
+    ui = screen();
+    assert(text(ui).includes("Aktion konnte nicht bestätigt werden"));
+    assert.deepEqual(calls, [["schedule", 30], ["channel-settings"], ["channel-settings"]]);
+    nativeSettingsOpened = true;
+    channel = "new";
+    press(ui, "Geräte-Erinnerungskanal öffnen");
+    await settle();
+    ui = screen();
+    assert.deepEqual(calls, [["schedule", 30], ["channel-settings"], ["channel-settings"]]);
+    assert(!text(ui).includes("Geräte-Erinnerungskanal öffnen"));
+    blocked = false;
+    channel = "enabled";
     press(ui, "Erinnerung abbrechen");
     await settle();
     ui = screen();
-    assert.deepEqual(calls, [["schedule", 30], ["cancel"]]);
+    const expected = [["schedule", 30], ["channel-settings"], ["channel-settings"], ["cancel"]];
+    assert.deepEqual(calls, expected);
     status = "permission";
     press(ui, "Erinnerung planen");
     await settle();
-    assert.deepEqual(calls, [["schedule", 30], ["cancel"]]);
+    assert.deepEqual(calls, expected);
     assert(text(screen()).includes("Benachrichtigungsberechtigung fehlt"));
     assert(!text(screen()).includes("Erinnerung planen"));
     reset();

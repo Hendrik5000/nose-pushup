@@ -259,9 +259,9 @@ function isolateEmulatorExternalNavigation(sources) {
     .replace(notificationImport, 'import { AppState } from "react-native";')
     .replace(notificationBridge, "const bridge = null;")
     .replace(notificationRequest, 'throw Error("Offline-UI-Test");');
-  const nativeSettings = `val intent = Intent(if (channel) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+  const nativeSettings = `val intent = Intent(if (targetChannel != null) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                if (channel) putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                if (targetChannel != null) putExtra(Settings.EXTRA_CHANNEL_ID, targetChannel)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)

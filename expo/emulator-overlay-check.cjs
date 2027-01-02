@@ -380,6 +380,19 @@ assert.throws(() =>
 );
 
 assert(guarded["LiveTimerBridge.kt"].includes("fun openNotificationSettings"));
+assert(guarded["LiveTimerBridge.kt"].includes("fun openDeviceReminderChannelSettings"));
+assert(!guarded["LiveTimerBridge.kt"].includes("ACTION_CHANNEL_NOTIFICATION_SETTINGS"));
+assert(
+  guarded["LiveTimerBridge.kt"].includes(
+    "openOwnNotificationSettings(DeviceReminder.CHANNEL, promise)",
+  ),
+);
+assert(offlineSources["DeviceReminder.kt"].includes('const val CHANNEL = "alo_device_reminders"'));
+assert(
+  offlineSources["LiveTimerBridge.kt"].includes(
+    "manager.getNotificationChannel(targetChannel) == null",
+  ),
+);
 assert(guarded["NativeNotificationSettings.js"].includes("const bridge = null;"));
 assert(!guarded["NativeNotificationSettings.js"].includes("PermissionsAndroid"));
 assert(!guarded["NativeNotificationSettings.js"].includes("NativeModules"));
