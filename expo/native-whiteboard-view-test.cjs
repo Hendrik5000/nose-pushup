@@ -21,11 +21,13 @@ module.exports = async ({
       let owner = "board-" + width + "-" + light,
         active = true;
       const events = [];
+      const exitGuard = { current: null };
       const props = () => ({
         tone: tools(60, light),
         uid: owner,
         current: () => active,
         onDrawing: (v) => events.push(v),
+        exitGuard,
       });
       const screen = () => render(NativeWhiteboard, props());
       screen();
@@ -34,6 +36,7 @@ module.exports = async ({
       const canvas = (tree) =>
         nodes(tree, (n) => n.type === "View" && n.props.accessibilityLabel === "Skizze")[0];
       assert(canvas(t), width);
+      assert.equal(exitGuard.current(), "clean");
       assert.equal(canvas(t).props.style.aspectRatio, 1.5);
       assert.equal(canvas(t).props.style.backgroundColor, "#121212");
       const pageCard = nodes(
@@ -88,8 +91,10 @@ module.exports = async ({
       const touch = (x, y) => ({ nativeEvent: { locationX: x, locationY: y, touches: [{}] } });
       canvas(t).props.onResponderGrant(touch(10, 20));
       canvas(t).props.onResponderMove(touch(100, 150));
+      assert.equal(exitGuard.current(), "blocked");
       canvas(t).props.onResponderRelease();
       t = screen();
+      assert.equal(exitGuard.current(), "draft");
       let paths = nodes(t, (n) => n.type === "Path");
       assert.equal(paths.length, 1);
       assert.equal(paths[0].props.stroke, "#7cc7ff");
@@ -117,6 +122,7 @@ module.exports = async ({
       press(t, "Skizzeneditor schließen");
       t = screen();
       assert(!canvas(t), "summary collapses without saving");
+      assert.equal(exitGuard.current(), "draft");
       assert.deepEqual(await whiteboardStore.read(owner, () => true), []);
       press(t, "Entwurf öffnen");
       t = screen();
@@ -128,9 +134,11 @@ module.exports = async ({
         "Testskizze",
       );
       press(t, "Speichern");
+      assert.equal(exitGuard.current(), "blocked");
       await settle();
       t = screen();
       assert(text(t).includes("Auf diesem Gerät gespeichert."));
+      assert.equal(exitGuard.current(), "clean");
       const [saved] = await whiteboardStore.read(owner, () => true);
       assert.equal(saved.title, "Testskizze");
       assert.equal(saved.strokes.length, 1);
@@ -149,6 +157,7 @@ module.exports = async ({
       assert.equal((await whiteboardStore.read(owner, () => true)).length, 0);
       assert(!text(t).includes("Nur synthetisch"));
       active = false;
+      assert.equal(exitGuard.current(), "blocked");
       t = screen();
       assert(!canvas(t));
     }

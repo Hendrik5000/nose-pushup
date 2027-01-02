@@ -83,7 +83,7 @@ function SketchPicture({ strokes, cursor }) {
     </Svg>
   );
 }
-export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
+export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {}, exitGuard }) {
   const [rows, setRows] = useState([]),
     [loaded, setLoaded] = useState(null),
     [ready, setReady] = useState(false),
@@ -173,6 +173,15 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
   }, [uid]);
   const disabled = loaded !== captured || !ready || busy || !isCurrent();
   const draft = !!(editing || title || note || strokes.length);
+  // A full tool close is separate from collapsing the editor. The parent
+  // checks this live editor lease before leaving, including in-flight saves.
+  if (exitGuard)
+    exitGuard.current = () =>
+      !isCurrent() || lock.current || busy || line.current || cursorDown
+        ? "blocked"
+        : draft || ink.current.length
+          ? "draft"
+          : "clean";
   function keep() {
     snapshots.current = [...snapshots.current, ink.current].slice(-12);
     setHistory(snapshots.current);
