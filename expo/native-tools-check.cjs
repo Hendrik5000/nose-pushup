@@ -196,6 +196,20 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-saved-search-check.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-muscles-check.cjs")({
     load,
     render,
@@ -1038,6 +1052,7 @@ async function run() {
       "race",
       "recipes",
       "score",
+      "search",
       "shopping",
       "sleepfit",
       "study",

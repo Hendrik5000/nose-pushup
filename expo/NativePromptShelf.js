@@ -12,7 +12,7 @@ import {
 } from "./native-prompt-shelf";
 
 export const promptShelf = createPromptShelf(vault);
-const travelShelf = createPromptShelf(vault, "travel");
+export const travelShelf = createPromptShelf(vault, "travel");
 export const inboxShelf = createPromptShelf(vault, "inbox");
 const label = { color: "#fafafa", fontSize: 15, fontWeight: "600" };
 const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
