@@ -178,9 +178,27 @@ async function run() {
   await import("./native-incoming-share-check.mjs");
   await import("./native-world-check.mjs");
   await import("./native-device-check-check.mjs");
+  await import("./native-whiteboard-check.mjs");
+  await import("./native-image-crop-check.mjs");
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-whiteboard-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+    tools: nativeToolColors,
+  });
   await require("./native-sleep-fit-test.cjs")({
     load,
     render,
@@ -956,6 +974,7 @@ async function run() {
       .map((t) => t.id)
       .sort(),
     [
+      "board",
       "body",
       "capsule",
       "cards",
@@ -1133,7 +1152,7 @@ async function run() {
       );
       press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
-      for (const id of ["travel", "inbox"]) {
+      for (const id of ["travel", "inbox", "board"]) {
         reset();
         const studioModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool(id) });
         assert.equal(nodes(studioModal, (n) => n.type === "Modal")[0].props.transparent, false);

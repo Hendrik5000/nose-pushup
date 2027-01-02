@@ -1,3 +1,4 @@
+import { NativeWhiteboard } from "./NativeWhiteboard";
 import { NativeImageWorkshop } from "./NativeImageWorkshop";
 import { NativeBody } from "./NativeBody";
 import { NativeSleepFit } from "./NativeSleepFit";
@@ -347,6 +348,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
     { width, height } = useWindowDimensions();
   const [reduceMotion, reduce] = useState(true);
   const [measuredHeight, setMeasuredHeight] = useState(null);
+  const [drawing, setDrawing] = useState(false);
   useEffect(() => {
     let active = true;
     let eventReceived = false;
@@ -368,6 +370,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
   const tone = nativeToolColors(tool.dialogTurn ?? tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
+      tool.id === "board" ||
       tool.id === "image" ||
       tool.id === "clip" ||
       tool.id === "recipes" ||
@@ -464,6 +467,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
             </View>
             <ScrollView
               keyboardShouldPersistTaps="handled"
+              scrollEnabled={!drawing}
               contentContainerStyle={{
                 paddingHorizontal: 20,
                 paddingTop: 8,
@@ -478,6 +482,9 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
               {tool.id === "image" && <NativeImageWorkshop {...{ tone, uid, current }} />}
+              {tool.id === "board" && (
+                <NativeWhiteboard {...{ tone, uid, current }} onDrawing={setDrawing} />
+              )}
               {tool.id === "check" && <NativeConnectionCheck {...{ tone, current }} />}
               {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}
               {tool.id === "countdown" && <CountdownPanel {...{ tone, uid, current }} />}

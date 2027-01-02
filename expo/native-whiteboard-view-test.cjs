@@ -1,0 +1,100 @@
+const assert = require("node:assert/strict");
+module.exports = async ({
+  load,
+  render,
+  reset,
+  nodes,
+  text,
+  press,
+  field,
+  dimensions,
+  theme,
+  tools,
+}) => {
+  const { NativeWhiteboard, whiteboardStore } = load("./NativeWhiteboard");
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  for (const width of [320, 390, 768])
+    for (const light of [false, true]) {
+      reset();
+      dimensions({ width, height: 800, fontScale: 1 });
+      theme(light);
+      let owner = "board-" + width + "-" + light,
+        active = true;
+      const events = [];
+      const props = () => ({
+        tone: tools(60, light),
+        uid: owner,
+        current: () => active,
+        onDrawing: (v) => events.push(v),
+      });
+      const screen = () => render(NativeWhiteboard, props());
+      screen();
+      await settle();
+      let t = screen();
+      const canvas = (tree) =>
+        nodes(tree, (n) => n.type === "View" && n.props.accessibilityLabel === "Skizze")[0];
+      assert(canvas(t), width);
+      assert.equal(canvas(t).props.style.aspectRatio, 1.5);
+      assert.equal(canvas(t).props.style.backgroundColor, "#121212");
+      canvas(t).props.onLayout({ nativeEvent: { layout: { width: 300, height: 200 } } });
+      press(t, "Blau");
+      t = screen();
+      const touch = (x, y) => ({ nativeEvent: { locationX: x, locationY: y, touches: [{}] } });
+      canvas(t).props.onResponderGrant(touch(10, 20));
+      canvas(t).props.onResponderMove(touch(100, 150));
+      canvas(t).props.onResponderRelease();
+      t = screen();
+      let paths = nodes(t, (n) => n.type === "Path");
+      assert.equal(paths.length, 1);
+      assert.equal(paths[0].props.stroke, "#7cc7ff");
+      assert.equal(paths[0].props.d, "M30 60 L300 450");
+      assert(events.includes(true) && events.at(-1) === false);
+      press(t, "Radierer");
+      t = screen();
+      canvas(t).props.onResponderGrant(touch(50, 50));
+      canvas(t).props.onResponderRelease();
+      t = screen();
+      assert.equal(nodes(t, (n) => n.type === "Path").at(-1).props.strokeWidth, 44);
+      press(t, "Letzten Strich zurücknehmen");
+      t = screen();
+      assert.equal(nodes(t, (n) => n.type === "Path").length, 1);
+      press(t, "Zeichnung leeren");
+      t = screen();
+      assert.equal(nodes(t, (n) => n.type === "Path").length, 0);
+      press(t, "Letzten Strich zurücknehmen");
+      t = screen();
+      assert.equal(nodes(t, (n) => n.type === "Path").length, 1);
+      field(t, "Titel", "Testskizze");
+      t = screen();
+      field(t, "Text oder Link", "Nur synthetisch");
+      t = screen();
+      press(t, "Speichern");
+      await settle();
+      t = screen();
+      assert(text(t).includes("Auf diesem Gerät gespeichert."));
+      const [saved] = await whiteboardStore.read(owner, () => true);
+      assert.equal(saved.title, "Testskizze");
+      assert.equal(saved.strokes.length, 1);
+      press(t, "Testskizze bearbeiten");
+      t = screen();
+      assert.equal(
+        nodes(t, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Titel")[0].props
+          .value,
+        "Testskizze",
+      );
+      owner += "other";
+      t = screen();
+      assert(!text(t).includes("Testskizze"));
+      await settle();
+      t = screen();
+      assert.equal((await whiteboardStore.read(owner, () => true)).length, 0);
+      assert(!text(t).includes("Nur synthetisch"));
+      active = false;
+      t = screen();
+      assert(!canvas(t));
+    }
+  reset();
+  console.log(
+    "Whiteboard actual UI: original 3:2 canvas, strokes and eraser, undo/clear, local saving and account switch at 320/390/768 both themes",
+  );
+};
