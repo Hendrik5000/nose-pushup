@@ -290,23 +290,38 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
         />
       )}
       {open && (
-        <View style={{ gap: 12, padding: 16, borderRadius: 24, backgroundColor: "#191919" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View
+          style={{
+            gap: 14,
+            padding: 16,
+            paddingTop: 0,
+            borderRadius: 24,
+            backgroundColor: "#191919",
+          }}
+        >
+          <View style={{ gap: 0 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Skizzeneditor schließen"
-              accessibilityState={{ disabled: disabled || cursorDown }}
+              accessibilityState={{ disabled: disabled || cursorDown, expanded: true }}
               disabled={disabled || cursorDown}
               onPress={() => {
                 if (isCurrent() && !line.current) setOpen(false);
               }}
-              style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                minHeight: 56,
+                opacity: disabled || cursorDown ? 0.6 : 1,
+              }}
             >
               <View
+                pointerEvents="none"
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
+                  width: 26,
+                  height: 26,
+                  borderRadius: 13,
                   backgroundColor: tone.soft,
                   alignItems: "center",
                   justifyContent: "center",
@@ -314,22 +329,24 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
               >
                 <Tint icon={X} size={18} color={tone.ink} />
               </View>
+              <Text accessibilityRole="header" style={{ ...formLabel, fontSize: 18, flex: 1 }}>
+                {editing ? "Eintrag bearbeiten" : "Neue Skizze"}
+              </Text>
             </Pressable>
-            <Text accessibilityRole="header" style={{ ...formLabel, fontSize: 18, flex: 1 }}>
-              {editing ? "Eintrag bearbeiten" : "Neue Skizze"}
-            </Text>
+            <View style={{ gap: 6 }}>
+              <Text style={{ ...formLabel, fontSize: 14, fontWeight: "600" }}>Titel</Text>
+              <TextInput
+                accessibilityLabel="Titel"
+                editable={!disabled}
+                maxLength={150}
+                value={title}
+                onChangeText={(value) => {
+                  if (isCurrent() && !disabled) name(value);
+                }}
+                style={{ ...field, paddingVertical: 7 }}
+              />
+            </View>
           </View>
-          <Text style={formLabel}>Titel</Text>
-          <TextInput
-            accessibilityLabel="Titel"
-            editable={!disabled}
-            maxLength={150}
-            value={title}
-            onChangeText={(value) => {
-              if (isCurrent() && !disabled) name(value);
-            }}
-            style={field}
-          />
           <RawView
             accessible
             accessibilityLabel="Skizze"
@@ -346,7 +363,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
             style={{
               width: "100%",
               aspectRatio: 1.5,
-              borderRadius: 12,
+              borderRadius: 18,
               backgroundColor: BOARD.paper,
               overflow: "hidden",
             }}
