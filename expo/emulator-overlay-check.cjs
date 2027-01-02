@@ -156,6 +156,7 @@ assert.deepEqual(
     "Answer.js",
     "DeviceReminder.kt",
     "Health.js",
+    "ImageWorkshop.kt",
     "IncomingShare.kt",
     "LiveTimerBridge.kt",
     "Mira.js",
@@ -165,6 +166,7 @@ assert.deepEqual(
     "Program.js",
     "index.js",
     "more-data.js",
+    "native-image-workshop-bridge.js",
     "native-launcher-linking.js",
   ],
 );
@@ -200,6 +202,22 @@ for (const file of ["IncomingShare.kt", "native-incoming-share-bridge.js"])
     /Review native incoming share source/,
   );
 
+assert(guarded["ImageWorkshop.kt"].includes('override fun getName() = "AloImageWorkshop"'));
+assert(guarded["ImageWorkshop.kt"].includes("result.resolve(false)"));
+assert(!guarded["ImageWorkshop.kt"].includes("startActivity"));
+assert(!guarded["ImageWorkshop.kt"].includes("openInputStream"));
+assert(!guarded["ImageWorkshop.kt"].includes("openOutputStream"));
+assert(!guarded["ImageWorkshop.kt"].includes("ALO_IMAGE_WORKSHOP_NATIVE_PICKER_V1"));
+assert(!guarded["native-image-workshop-bridge.js"].includes("NativeModules"));
+for (const file of ["ImageWorkshop.kt", "native-image-workshop-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native image workshop source/,
+  );
 assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
 assert.equal(
   guarded["native-capsule-date-bridge.js"],

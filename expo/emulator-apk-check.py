@@ -35,7 +35,7 @@ E: manifest
 GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
 
 
-def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday getNotificationReadiness openNotificationSettings getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate AloIncomingShare armShare disarmShare takeShare"):
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday getNotificationReadiness openNotificationSettings getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate AloIncomingShare armShare disarmShare takeShare AloImageWorkshop armImage disarmImage pickImage exportImage"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)
@@ -119,6 +119,13 @@ E: manifest
         apk = fixture_zip()
         with ZipFile(apk, "a") as archive:
             archive.writestr("classes9.dex", b"AloShareTextActivity")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(apk, GOOD_BUNDLE)
+
+    def test_production_image_picker_is_not_in_offline_apk(self):
+        apk = fixture_zip()
+        with ZipFile(apk, "a") as archive:
+            archive.writestr("classes9.dex", b"ALO_IMAGE_WORKSHOP_NATIVE_PICKER_V1")
         with self.assertRaises(AssertionError):
             verify.check_zip(apk, GOOD_BUNDLE)
 

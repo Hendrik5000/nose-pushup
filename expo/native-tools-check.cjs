@@ -51,9 +51,16 @@ const copied = [];
 let appListener = null;
 const native = {
   ...Object.fromEntries(
-    ["View", "Text", "TextInput", "Pressable", "ScrollView", "Modal", "KeyboardAvoidingView"].map(
-      (key) => [key, key],
-    ),
+    [
+      "View",
+      "Text",
+      "TextInput",
+      "Pressable",
+      "ScrollView",
+      "Modal",
+      "KeyboardAvoidingView",
+      "Image",
+    ].map((key) => [key, key]),
   ),
   Platform: { OS: "android" },
   AccessibilityInfo: {
@@ -189,6 +196,22 @@ async function run() {
     tools: nativeToolColors,
   });
   await require("./native-body-view-test.cjs")({
+    load,
+    render,
+    reset,
+    text,
+    nodes,
+    press,
+    field,
+    dimensions: (value) => {
+      dimensions = value;
+    },
+    theme: (value) => {
+      light = value;
+    },
+    tools: nativeToolColors,
+  });
+  await require("./native-image-workshop-view-test.cjs")({
     load,
     render,
     reset,
@@ -941,6 +964,7 @@ async function run() {
       "countdown",
       "diary",
       "grades",
+      "image",
       "inbox",
       "life",
       "max",

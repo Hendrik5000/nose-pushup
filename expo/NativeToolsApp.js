@@ -1,3 +1,4 @@
+import { NativeImageWorkshop } from "./NativeImageWorkshop";
 import { NativeBody } from "./NativeBody";
 import { NativeSleepFit } from "./NativeSleepFit";
 import { NativeConnectionCheck } from "./NativeConnectionCheck";
@@ -367,6 +368,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
   const tone = nativeToolColors(tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
+      tool.id === "image" ||
       tool.id === "clip" ||
       tool.id === "recipes" ||
       tool.id === "score" ||
@@ -475,6 +477,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
+              {tool.id === "image" && <NativeImageWorkshop {...{ tone, uid, current }} />}
               {tool.id === "check" && <NativeConnectionCheck {...{ tone, current }} />}
               {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}
               {tool.id === "countdown" && <CountdownPanel {...{ tone, uid, current }} />}

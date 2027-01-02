@@ -1,0 +1,237 @@
+package app.lovable.nosypushup
+
+import android.app.Activity
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ImageDecoder
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Base64
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.BaseActivityEventListener
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Bounded Android photo picker and explicit document export. No broad storage
+ * permission, persisted URI, network, account ID, or device file listing. */
+class ImageWorkshop(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloImageWorkshop"
+    private val lock = Any()
+    private var lease: String? = null
+    private var photo: Bitmap? = null
+    private var photoUri: Uri? = null
+    private data class Request(val token: String, val kind: Int, val promise: Promise,
+        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal())
+    private var pending: Request? = null
+    private val pickCode = 48320
+    private val exportCode = 48321
+    private val maxInput = 8 * 1024 * 1024
+    private val maxDimension = 2048
+
+    private fun validToken(value: String) = Regex("[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}").matches(value)
+    private fun active(request: Request) = synchronized(lock) {
+        lease == request.token && pending === request
+    }
+    private fun complete(request: Request, value: Any? = null, error: String? = null, nextPhoto: Bitmap? = null, nextUri: Uri? = null) {
+        val valid = synchronized(lock) {
+            if (pending !== request) {
+                nextPhoto?.recycle()
+                return
+            }
+            pending = null
+            val accepted = lease == request.token
+            if (accepted && nextPhoto != null) { photo = nextPhoto; photoUri = nextUri }
+            accepted
+        }
+        if (!valid || error != null) request.signal.cancel()
+        if (!valid) nextPhoto?.recycle()
+        if (!valid) request.promise.resolve(null)
+        else if (error != null) request.promise.reject("IMAGE_WORKSHOP", error)
+        else request.promise.resolve(value)
+    }
+    private fun scaledSize(width: Int, height: Int, target: Int): Pair<Int, Int> {
+        val longest = maxOf(width, height)
+        val factor = min(1.0, target.toDouble() / longest)
+        return Pair(maxOf(1, (width * factor).roundToInt()), maxOf(1, (height * factor).roundToInt()))
+    }
+    private fun decode(bytes: ByteArray): Bitmap {
+        require(Build.VERSION.SDK_INT >= 28) { "ALO_IMAGE_WORKSHOP_NATIVE_PICKER_V1" }
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+            val w = info.size.width; val h = info.size.height
+            require(info.mimeType in setOf("image/jpeg", "image/png", "image/webp", "image/heif", "image/heic"))
+            require(!info.isAnimated && w in 1..8192 && h in 1..8192 && w.toLong() * h <= 32000000L)
+            val (outW, outH) = scaledSize(w, h, maxDimension)
+            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
+            decoder.setTargetSize(outW, outH)
+            decoder.setOnPartialImageListener { false }
+        }
+    }
+    private fun bitmapFor(source: Bitmap, target: Int, flatten: Boolean): Bitmap {
+        val (w, h) = scaledSize(source.width, source.height, target)
+        val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        if (flatten) canvas.drawColor(Color.WHITE)
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(source, null, Rect(0, 0, w, h), paint)
+        return result
+    }
+    private fun preview(source: Bitmap): String {
+        val small = bitmapFor(source, 640, true)
+        val buffer = ByteArrayOutputStream()
+        try {
+            require(small.compress(Bitmap.CompressFormat.JPEG, 82, buffer))
+            val bytes = buffer.toByteArray()
+            require(bytes.size in 1..524288)
+            return Base64.encodeToString(bytes, Base64.NO_WRAP)
+        } finally { small.recycle() }
+    }
+
+    private val listener = object : BaseActivityEventListener() {
+        override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+            val request = synchronized(lock) { pending?.takeIf { it.kind == requestCode && !it.started }?.also { it.started = true } } ?: return
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null || uri.scheme != "content" || !active(request)) {
+                complete(request)
+                return
+            }
+            if (request.kind == exportCode && uri == request.originalUri) {
+                complete(request, error = "Bitte eine neue Zieldatei wählen."); return
+            }
+            Handler(Looper.getMainLooper()).postDelayed({
+                complete(request, error = if (request.kind == pickCode) "Foto konnte nicht rechtzeitig gelesen werden."
+                    else "Export nicht bestätigt. Die Zieldatei ist möglicherweise unvollständig.")
+            }, 30000L)
+            Thread {
+                try {
+                    if (!active(request)) { complete(request); return@Thread }
+                    if (request.kind == pickCode) {
+                        val bytes = ByteArrayOutputStream()
+                        val descriptor = if (Build.VERSION.SDK_INT >= 33 && request.systemPicker)
+                            MediaStore.openFileDescriptor(context.contentResolver, uri, "r", request.signal)
+                            else context.contentResolver.openFileDescriptor(uri, "r", request.signal)
+                        ParcelFileDescriptor.AutoCloseInputStream(requireNotNull(descriptor)).use { input ->
+                            val buffer = ByteArray(16384)
+                            while (true) {
+                                if (!active(request)) { complete(request); return@Thread }
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                require(n > 0 && bytes.size() + n <= maxInput)
+                                bytes.write(buffer, 0, n)
+                            }
+                        }
+                        val bitmap = decode(bytes.toByteArray())
+                        val jpeg = preview(bitmap)
+                        val map = Arguments.createMap().apply {
+                            putInt("width", bitmap.width); putInt("height", bitmap.height)
+                            putString("preview", jpeg)
+                        }
+                        complete(request, map, nextPhoto = bitmap, nextUri = uri)
+                    } else {
+                        val source = requireNotNull(request.bitmap)
+                        val output = bitmapFor(source, request.target, request.format == "jpeg")
+                        try {
+                            if (!active(request)) { complete(request); return@Thread }
+                            val descriptor = context.contentResolver.openFileDescriptor(uri, "wt", request.signal)
+                            ParcelFileDescriptor.AutoCloseOutputStream(requireNotNull(descriptor)).use { stream ->
+                                if (!active(request)) { complete(request); return@Thread }
+                                require(output.compress(if (request.format == "jpeg") Bitmap.CompressFormat.JPEG
+                                    else Bitmap.CompressFormat.PNG, 90, stream))
+                            }
+                            val map = Arguments.createMap().apply {
+                                putInt("width", output.width); putInt("height", output.height); putString("format", request.format)
+                            }
+                            complete(request, map)
+                        } finally { output.recycle() }
+                    }
+                } catch (_: Exception) {
+                    complete(request, error = if (request.kind == pickCode)
+                        "Bitte ein einzelnes lesbares Foto bis 8 MB wählen." else "Bild konnte nicht exportiert werden.")
+                } catch (_: OutOfMemoryError) {
+                    complete(request, error = "Bild konnte nicht sicher verarbeitet werden.")
+                }
+            }.start()
+        }
+    }
+    init { context.addActivityEventListener(listener) }
+
+    @ReactMethod
+    fun armImage(token: String, result: Promise) {
+        if (Build.VERSION.SDK_INT < 28 || !validToken(token)) { result.resolve(false); return }
+        val revoked = synchronized(lock) {
+            if (lease != token) { lease = token; photo = null; photoUri = null; pending?.signal } else null
+        }
+        revoked?.cancel()
+        result.resolve(true)
+    }
+    @ReactMethod
+    fun disarmImage(token: String, result: Promise) {
+        val revoked = synchronized(lock) {
+            if (lease == token) { lease = null; photo = null; photoUri = null; pending?.signal } else null
+        }
+        revoked?.cancel()
+        result.resolve(true)
+    }
+    private fun documentPicker() = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
+    private fun launch(request: Request, intent: Intent) {
+        context.runOnUiQueueThread {
+            if (!active(request)) { complete(request); return@runOnUiQueueThread }
+            try { requireNotNull(context.currentActivity).startActivityForResult(intent, request.kind) }
+            catch (_: ActivityNotFoundException) {
+                if (request.kind == pickCode && intent.action == MediaStore.ACTION_PICK_IMAGES && active(request)) {
+                    try { request.systemPicker = false; requireNotNull(context.currentActivity).startActivityForResult(documentPicker(), request.kind) }
+                    catch (_: Exception) { complete(request, error = "Android-Auswahl nicht verfügbar.") }
+                } else complete(request, error = "Android-Auswahl nicht verfügbar.")
+            }
+            catch (_: Exception) { complete(request, error = "Android-Auswahl nicht verfügbar.") }
+        }
+    }
+    @ReactMethod
+    fun pickImage(token: String, result: Promise) {
+        val request = synchronized(lock) {
+            if (Build.VERSION.SDK_INT < 28 || lease != token || !validToken(token) || pending != null) null
+            else Request(token, pickCode, result, systemPicker = Build.VERSION.SDK_INT >= 33).also { pending = it }
+        }
+        if (request == null) { result.reject("IMAGE_WORKSHOP", "Auswahl nicht verfügbar oder bereits geöffnet."); return }
+        val intent = if (Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES).apply { type = "image/*" }
+        else documentPicker()
+        launch(request, intent)
+    }
+    @ReactMethod
+    fun exportImage(token: String, longest: Double, format: String, result: Promise) {
+        val request = synchronized(lock) {
+            val source = photo
+            if (lease != token || pending != null || source == null || !longest.isFinite() ||
+                longest != longest.toInt().toDouble() || longest.toInt() !in 1..maxOf(source.width, source.height) ||
+                format !in setOf("jpeg", "png")) null
+            else Request(token, exportCode, result, longest.toInt(), format, source, photoUri).also { pending = it }
+        }
+        if (request == null) { result.reject("IMAGE_WORKSHOP", "Bild oder Exportgröße nicht verfügbar."); return }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = if (format == "jpeg") "image/jpeg" else "image/png"
+            putExtra(Intent.EXTRA_TITLE, if (format == "jpeg") "Alo-Bild.jpg" else "Alo-Bild.png")
+        }
+        launch(request, intent)
+    }
+    override fun invalidate() {
+        context.removeActivityEventListener(listener)
+        val request = synchronized(lock) { lease = null; photo = null; photoUri = null; pending.also { pending = null } }
+        request?.signal?.cancel()
+        request?.promise?.resolve(null)
+        super.invalidate()
+    }
+}
