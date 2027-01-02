@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Avatar } from "./Preferences";
 import { Alert } from "react-native";
 import {
@@ -15,6 +15,8 @@ import Panel from "lucide-react-native/icons/panel-left";
 import Plus from "lucide-react-native/icons/message-circle-plus";
 import Bell from "lucide-react-native/icons/bell";
 import Search from "lucide-react-native/icons/search";
+import BellOff from "lucide-react-native/icons/bell-off";
+import { inboxAlert } from "./nexus-inbox-alert";
 import Star from "lucide-react-native/icons/star";
 import { NewChat } from "./Nexus";
 import { MiraMark } from "./Art";
@@ -38,7 +40,7 @@ function when(date) {
       })
     : day;
 }
-export function NexusInbox({ uid, items, go, select, state, refresh }) {
+export function NexusInbox({ uid, items, go, select, state, refresh, inboxEvent, current }) {
   const [query, search] = useState(""),
     [filter, pick] = useState("all"),
     [adding, show] = useState(false),
@@ -48,6 +50,37 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
     [],
     (x) => Array.isArray(x) && x.every((id) => typeof id === "string"),
   );
+  const [muted, saveMuted, muteReady] = useLocal(
+    "nexus.muted." + uid,
+    [],
+    (x) => Array.isArray(x) && x.every((id) => typeof id === "string"),
+  );
+  const [notice, flash] = useState(null);
+  const muteRef = useRef(muted);
+  muteRef.current = muted;
+  const live = useRef(false);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!inboxEvent) return;
+    inboxEvent.current = (event) => {
+      if (!current()) return;
+      const body = inboxAlert(event, uid, items, muteReady ? muteRef.current : null);
+      if (body) flash({ body });
+    };
+    return () => {
+      inboxEvent.current = null;
+    };
+  }, [inboxEvent, items, current, uid, muteReady]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => flash(null), 2200);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const { light } = useTheme();
   const term = query.trim().toLowerCase();
   const key = (x) => x.kind + ":" + (x.room_id || x.conversation_id);
@@ -91,6 +124,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
     const id = key(x),
       name = x.other_name || "Chat",
       fav = stars.includes(id),
+      quiet = x.kind === "room" && muted.includes(x.room_id),
       unread = Number.isSafeInteger(x.unread) && x.unread > 0 ? x.unread : null,
       h = nexusHue(x.room_id || x.conversation_id);
     const avatar = x.other_avatar_url;
@@ -99,14 +133,31 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         key={id}
         onPress={() => select(x)}
         onLongPress={() => {
+          const allowed = () => live.current && current();
+          if (!allowed()) return;
+          const options = [];
           if (ready)
-            Alert.alert(name, undefined, [
-              {
-                text: fav ? "Aus Favoriten entfernen" : "Als Favorit merken",
-                onPress: () => save(fav ? stars.filter((k) => k !== id) : [...stars, id]),
+            options.push({
+              text: fav ? "Kein Favorit mehr" : "Als Favorit merken",
+              onPress: () => {
+                if (allowed()) save(fav ? stars.filter((k) => k !== id) : [...stars, id]);
               },
-              { text: "Abbrechen" },
-            ]);
+            });
+          if (x.kind === "room" && muteReady)
+            options.push({
+              text: quiet ? "Ton einschalten" : "Stummschalten",
+              onPress: () => {
+                if (!allowed()) return;
+                const ids = muteRef.current;
+                muteRef.current = ids.includes(x.room_id)
+                  ? ids.filter((k) => k !== x.room_id)
+                  : [...ids, x.room_id];
+                saveMuted(muteRef.current);
+                flash(null);
+              },
+            });
+          if (options.length)
+            Alert.alert(name, undefined, [...options, { text: "Abbrechen", style: "cancel" }]);
         }}
         originalColors
         style={({ pressed }) => ({
@@ -165,6 +216,11 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               {name}
             </Text>
             {fav && <Tint icon={Star} size={13} color={light ? "#666" : "#bbb"} />}
+            {quiet && (
+              <View accessible accessibilityLabel="Stumm">
+                <Tint icon={BellOff} size={13} color={light ? "#666" : "#bbb"} />
+              </View>
+            )}
             {!!x.last_message_at && (
               <Text
                 originalColors={!!unread}
@@ -193,7 +249,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               <View
                 originalColors
                 style={{
-                  backgroundColor: accent,
+                  backgroundColor: quiet ? (light ? "#606060" : "#bbb") : accent,
                   borderRadius: 11,
                   minWidth: 21,
                   minHeight: 21,
@@ -259,9 +315,9 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             style={{
               ...title,
               fontWeight: "700",
-              fontSize: 32,
-              lineHeight: 35,
-              letterSpacing: -0.98,
+              fontSize: 29.6,
+              lineHeight: 32.56,
+              letterSpacing: -1.036,
             }}
           >
             Chats
@@ -315,6 +371,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         }).map(([id, label]) => (
           <Pressable
             key={id}
+            accessibilityRole="button"
             accessibilityState={{ selected: filter === id }}
             onPress={() => pick(id)}
             style={{ minHeight: 44, justifyContent: "center" }}
@@ -324,8 +381,9 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               style={{
                 borderRadius: 16,
                 backgroundColor: filter === id ? (light ? "#dbe9ef" : "#233038") : raised,
-                paddingHorizontal: 13,
-                paddingVertical: 7,
+                paddingHorizontal: 14,
+                minHeight: 32,
+                justifyContent: "center",
               }}
             >
               <Text
@@ -383,7 +441,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               <Text
                 style={{
                   ...soft,
-                  fontSize: 12.8,
+                  fontSize: 13.12,
                   paddingHorizontal: 12,
                   paddingTop: 14,
                   paddingBottom: 4,
@@ -446,6 +504,30 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
           </Text>
         </Pressable>
       </ScrollView>
+      {notice && (
+        <View
+          originalColors
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            bottom: 80,
+            alignSelf: "center",
+            maxWidth: "92%",
+            backgroundColor: light ? "#101010" : "#fafafa",
+            paddingVertical: 10,
+            paddingHorizontal: 18,
+            borderRadius: 21,
+          }}
+        >
+          <Text
+            originalColors
+            accessibilityLiveRegion="polite"
+            style={{ color: light ? "#fff" : "#101010", fontSize: 13.76, textAlign: "center" }}
+          >
+            {notice.body}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

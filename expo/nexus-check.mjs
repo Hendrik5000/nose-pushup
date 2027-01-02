@@ -223,3 +223,31 @@ await assert.rejects(inboxWithPreviews(stalePreview, uid, {}, oldLease), /Konto 
 assert.equal(sessionReads, 2);
 await assert.rejects(inboxWithPreviews(previewDb, uid, {}, oldLease), /Konto gewechselt/);
 await assert.rejects(inboxWithPreviews(previewDb, uid), /Konto gewechselt/);
+
+{
+  const { inboxAlert } = await import("./nexus-inbox-alert.ts");
+  const room = { kind: "room", room_id: "r" };
+  const peers = [room, { kind: "dm", conversation_id: "c" }];
+  const msg = {
+    id: "m",
+    user_id: "someone",
+    room_id: "r",
+    conversation_id: null,
+    content: "private",
+  };
+  const send = (changes = {}, muted = [], eventType = "INSERT") =>
+    inboxAlert({ eventType, new: { ...msg, ...changes } }, "owner", peers, muted);
+  assert.equal(send(), "Es gibt eine neue Nachricht im Nexus Chat.");
+  assert.equal(send({}, ["r"]), null);
+  assert.equal(send({}, null), null);
+  assert.equal(
+    send({ room_id: null, conversation_id: "c" }, ["r"]),
+    "Du hast eine neue Direktnachricht.",
+  );
+  assert.equal(send({ conversation_id: "c" }), null);
+  assert.equal(send({ room_id: "other" }), null);
+  assert.equal(send({ user_id: "owner" }), null);
+  assert.equal(send({}, [], "UPDATE"), null);
+  assert.equal(send({}, [], "DELETE"), null);
+  console.log("Nexus foreground notice privacy, room mute and peer boundaries passed");
+}

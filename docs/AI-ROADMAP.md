@@ -3683,3 +3683,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - 2027-01-01 · Nachtrag WT-29 und WT-32. Lokale Mira-Karten und Spotlight öffnen sechs Trainingsdialoge nach Auswahl. Positiv- und Negativtests einschließlich abgelaufener Sitzung bestanden. Temporegler, Taktpunkte und Symbole anhand des Webcodes angepasst. Reale Geräteprüfung bleibt offen.
 - 2027-01-01 · PR #1136. GitHub-Regression zur bisherigen Spotlight-Signatur aktualisiert, einschließlich Antippen und Kontowechsel. Fünf lokale Spotlight-Tests bestanden. App-Code seit 0a6fb02f unverändert.
+
+### 2027-01-02 · Android 1.0.20 · PR #1219
+
+- [x] DE-061 teilweise umgesetzt. Nexus-Zeilen, unbekannter Zähler, lautlose Räume und allgemeine Hinweise anhand der gemeinsamen Web-Regeln. Tests mit Kontowechsel, 0/1/2/100 und unbekannter Anzahl.
+- [x] DE-036/037 und DE-077 teilweise umgesetzt. Rasterränder, Suchleiste, Leermeldung, Gruppen und Zeilen dem Webcode angeglichen. 59 Expo-Prüfungen, 22 synthetische Bildtests und Abgleich geteilter Quellen bestanden.
+- [ ] Gerätevergleich mit identischen Konten, echtem Nachrichteneingang, Android und Web aus demselben Stand. Keine vollständige Freigabe. Unter anderem fehlen Wecker und Browser in der Bibliothek, einzelne Einstellungsdetails sowie vollständige Nexus-Unterhaltungsfunktionen.

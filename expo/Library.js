@@ -186,7 +186,7 @@ function Action({ label, press, Icon, disabled, selected, round = false, seconda
         ...center,
         minWidth: 44,
         minHeight: 44,
-        paddingHorizontal: Icon ? 0 : 10,
+        paddingHorizontal: label === "Bearbeiten" ? 4 : Icon ? 0 : 10,
         borderRadius: 24,
         backgroundColor: selected ? "#264260" : round ? "#191919" : "transparent",
         opacity: disabled ? 0.28 : pressed ? 0.55 : 1,
@@ -198,7 +198,7 @@ function Action({ label, press, Icon, disabled, selected, round = false, seconda
         <Text
           style={{
             ...ink,
-            fontSize: label === "Bearbeiten" ? 14 : 13,
+            fontSize: 13,
             fontWeight: label === "Bearbeiten" || label === "Leeren" ? "400" : "600",
             color: label === "Bearbeiten" ? "white" : label === "Leeren" ? "#b9b9b9" : "#badcff",
           }}
@@ -342,12 +342,21 @@ function Folder({ folder }) {
   );
 }
 function Tiles({ title, items, width, go, dock, place, clear }) {
+  const { light } = useTheme();
   const cols = Math.max(
     3,
     Math.floor((width - 4) / (useWindowDimensions().width >= 1024 ? 96 : 86.4)),
   );
   return (
-    <View style={{ ...panel, paddingHorizontal: 2, paddingBottom: 8 }}>
+    <View
+      originalColors
+      style={{
+        ...panel,
+        backgroundColor: light ? "rgba(112,120,140,0.09)" : "rgba(255,255,255,0.07)",
+        paddingHorizontal: 2,
+        paddingBottom: 8,
+      }}
+    >
       <Text style={{ ...ink, fontSize: 15, fontWeight: "700", paddingHorizontal: 14 }}>
         {title}
       </Text>
@@ -368,6 +377,8 @@ function Tiles({ title, items, width, go, dock, place, clear }) {
                 onPress={() => go(id)}
                 style={({ pressed }) => ({
                   paddingVertical: 6,
+                  paddingHorizontal: 1,
+                  borderRadius: 20,
                   alignItems: "center",
                   gap: 7,
                   minHeight: 96,
@@ -717,7 +728,9 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
   const { pins, save, ids, query, filter, editing, edit, recent } = dock;
   const { width } = useWindowDimensions();
   const wide = width >= 1024;
-  const available = Math.min(width, wide ? 1024 : 736) - 32;
+  const { light } = useTheme();
+  const gutter = Math.min(24, Math.max(10, width * 0.04));
+  const available = Math.min(width, wide ? 1024 : 736) - 2 * gutter;
   const [swap, setSwap] = useState(null);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const handoffCommitted = React.useRef(false);
@@ -795,9 +808,10 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
         width: "100%",
         maxWidth: wide ? 1024 : 736,
         alignSelf: "center",
-        paddingHorizontal: 16,
+        paddingHorizontal: gutter,
         paddingTop: 12,
-        gap: 10,
+        gap: 4,
+        paddingBottom: 7,
       }}
     >
       <LibraryGlow />
@@ -878,34 +892,35 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
         </View>
         {!filtered.length && !answer && (
           <View style={{ alignItems: "center", gap: 8 }}>
-            <Text style={{ ...muted, textAlign: "center" }}>Keine Apps gefunden</Text>
-            {!editing && spotlightCurrent() && (
-              <Action label="In Spotlight suchen" press={openSpotlight} />
+            <Text style={{ ...muted, textAlign: "center" }}>Keine passende App gefunden.</Text>
+            {!editing && !!query.trim() && spotlightCurrent() && (
+              <Action label="Mit dieser Eingabe überall suchen" press={openSpotlight} />
             )}
           </View>
         )}
         {!query && !editing && <Day dock={dock} go={go} />}
       </ScrollView>
       <View
+        originalColors
         style={{
           ...row,
-          backgroundColor: "#191919",
+          backgroundColor: light ? "#f1f1f1" : "#181818",
           borderRadius: 26,
           minHeight: 50,
           paddingLeft: 14,
-          paddingRight: 6,
+          paddingRight: 10,
           borderWidth: 0,
-          gap: width < 360 ? 2 : 6,
+          gap: 8,
         }}
       >
         <Tint icon={Search} color="#eee" size={20} />
         <TextInput
           ref={search}
-          style={{ flex: 1, height: 46, color: "white", fontSize: 16 }}
+          style={{ flex: 1, minWidth: 0, minHeight: 44, color: "white", fontSize: 16 }}
           accessibilityLabel="Apps suchen"
           placeholderTextColor="#b9b9b9"
           placeholder="Apps suchen"
-          maxLength={Math.max(ALO_LIBRARY_QUERY_LIMIT, 120)}
+          maxLength={ALO_LIBRARY_QUERY_LIMIT}
           returnKeyType="search"
           value={query}
           onChangeText={change}

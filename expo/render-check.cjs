@@ -86,6 +86,11 @@ for (const width of [320, 390, 768, 1024]) {
   const initial = JSON.stringify(Library({ dock }));
   for (const word of ["Zuletzt geöffnet", "Alo-Apps", "Apps suchen", "Bearbeiten", "Übungen"])
     assert(initial.includes(word), word);
+  dock.query = "not-a-real-alo-app-123";
+  const empty = JSON.stringify(Library({ dock, spotlightAccount: { current: () => true } }));
+  assert(empty.includes("Keine passende App gefunden."));
+  assert(empty.includes("Mit dieser Eingabe überall suchen"));
+  assert(empty.includes('"maxLength":100'));
   dock.query = "uebungen";
   const result = JSON.stringify(Library({ dock }));
   assert(result.includes("Übungen") && !result.includes("Marketplace"));
@@ -1538,6 +1543,10 @@ for (const light of [false, true])
     );
     assert.equal(searchFields.length, 1);
     assert.equal(searchFields[0].props.placeholder, "In Einstellungen suchen");
+    assert.equal(
+      searchFields[0].props.accessibilityHint,
+      "Suche nach Einstellung, App oder Kurzbeschreibung.",
+    );
     for (const [query, label, page] of [
       ["Gemini API", "Mira-Einstellungen öffnen", "Mira-Einstellungen"],
       ["Smartwatch", "Alo Health-Einstellungen öffnen", "Health"],
@@ -1628,6 +1637,62 @@ for (const light of [false, true])
     });
     const knownNexusText = JSON.stringify(knownNexus);
     assert(knownNexusText.includes("1 ungelesen"));
+    {
+      const storage = load("./MarketBlocks"),
+        rn = cache["react-native"];
+      const prior = [storage.useLocal, rn.Alert, react.useEffect];
+      const saved = new Map(),
+        cleanup = [],
+        events = { current: null };
+      let live = true,
+        actions = [];
+      try {
+        storage.useLocal = (k, initial) => [saved.get(k) ?? initial, (v) => saved.set(k, v), true];
+        rn.Alert = {
+          alert: (_name, _message, options) => {
+            actions = options;
+          },
+        };
+        react.useEffect = (fn) => {
+          const dispose = fn();
+          if (dispose) cleanup.push(dispose);
+        };
+        const room = () =>
+          NexusInbox({
+            uid: "alice",
+            items: [{ kind: "room", room_id: "demo", other_name: "Alo Freunde", unread: 2 }],
+            state: "",
+            inboxEvent: events,
+            current: () => live,
+          });
+        const hold = (tree) =>
+          metricNodes(
+            tree,
+            (node) =>
+              typeof node.props?.onLongPress === "function" &&
+              JSON.stringify(node).includes("Alo Freunde"),
+          )[0].props.onLongPress();
+        hold(room());
+        const mute = actions.find((a) => a.text === "Stummschalten");
+        live = false;
+        mute.onPress();
+        assert.equal(saved.size, 0);
+        live = true;
+        hold(room());
+        actions.find((a) => a.text === "Stummschalten").onPress();
+        assert.deepEqual(saved.get("nexus.muted.alice"), ["demo"]);
+        const mutedRoom = room();
+        assert(JSON.stringify(mutedRoom).includes("Stumm"));
+        assert(JSON.stringify(mutedRoom).includes("2 ungelesene Nachrichten"));
+        hold(mutedRoom);
+        actions.find((a) => a.text === "Ton einschalten").onPress();
+        assert.deepEqual(saved.get("nexus.muted.alice"), []);
+      } finally {
+        cleanup.forEach((fn) => fn());
+        [storage.useLocal, rn.Alert, react.useEffect] = prior;
+      }
+      assert.equal(events.current, null);
+    }
     assert(knownNexusText.includes("Noch keine Direktnachrichten."));
     assert(findSpotlightButton(knownNexus, "Gespräch starten"));
     const unknownNexus = JSON.stringify(
