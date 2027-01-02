@@ -4,6 +4,11 @@ import { Text, View } from "./Theme";
 import { Action } from "./MarketBlocks";
 import { NativeDeviceReminder } from "./NativeDeviceReminder";
 import { normalizeNotificationReadiness, notificationActions } from "./notification-readiness";
+import {
+  normalizeLiveUpdateStatus,
+  liveUpdateSettingsAllowed,
+  liveUpdateMessages,
+} from "./live-update-status";
 
 const messages = {
   loading: "Android-Status wird geprüft …",
@@ -19,6 +24,7 @@ const messages = {
 export function NativeNotificationSettings() {
   const bridge = Platform?.OS === "android" ? NativeModules?.AloLiveTimer : null;
   const [status, setStatus] = useState("loading");
+  const [promotion, setPromotion] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const lease = useRef({ active: false, seq: 0, epoch: 0, busy: false });
@@ -26,7 +32,8 @@ export function NativeNotificationSettings() {
   async function refresh() {
     const current = lease.current;
     const seq = ++current.seq;
-    let result = "unsupported";
+    let result = "unsupported",
+      promotionStatus = "unsupported";
     try {
       if (bridge?.getNotificationReadiness) {
         result = normalizeNotificationReadiness(await bridge.getNotificationReadiness());
@@ -34,9 +41,16 @@ export function NativeNotificationSettings() {
     } catch {
       result = "failed";
     }
+    try {
+      if (bridge?.getLiveUpdateStatus)
+        promotionStatus = normalizeLiveUpdateStatus(await bridge.getLiveUpdateStatus());
+    } catch {
+      promotionStatus = "failed";
+    }
     if (!current.active || current.seq !== seq) return null;
     setStatus(result);
-    return result;
+    setPromotion(promotionStatus);
+    return { notification: result, promotion: promotionStatus };
   }
 
   useEffect(() => {
@@ -68,8 +82,12 @@ export function NativeNotificationSettings() {
     try {
       // Re-read the OS immediately before any explicit action: never use stale permissions.
       const fresh = await refresh();
-      if (!valid() || !notificationActions(fresh)[kind]) return;
-      if (kind === "request") {
+      if (!valid() || !fresh) return;
+      if (kind === "promotion") {
+        if (!liveUpdateSettingsAllowed(fresh.promotion)) return;
+        if (!(await bridge.openLiveUpdateSettings?.()) && valid()) setError(true);
+      } else if (!notificationActions(fresh.notification)[kind]) return;
+      else if (kind === "request") {
         await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");
       } else if (!(await bridge.openNotificationSettings(kind === "channel"))) {
         if (valid()) setError(true);
@@ -110,6 +128,18 @@ export function NativeNotificationSettings() {
       {actions.channel && (
         <Action disabled={busy} press={() => act("channel")}>
           Live-Timer-Kanal öffnen
+        </Action>
+      )}
+      <Text style={{ color: "white", fontWeight: "600", fontSize: 16 }}>Android Live Updates</Text>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={{ color: "#babec4", lineHeight: 19, fontSize: 13 }}
+      >
+        {promotion === null ? "Live-Update-Status wird geprüft …" : liveUpdateMessages[promotion]}
+      </Text>
+      {liveUpdateSettingsAllowed(promotion) && (
+        <Action disabled={busy} press={() => act("promotion")}>
+          Live-Updates-Einstellungen öffnen
         </Action>
       )}
       <Action disabled={busy} press={refresh}>

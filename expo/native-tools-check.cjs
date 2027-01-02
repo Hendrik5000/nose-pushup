@@ -1851,11 +1851,18 @@ async function run() {
   {
     delete cache["./MarketBlocks"];
     const { NativeNotificationSettings } = load("./NativeNotificationSettings");
-    let status = "permission";
+    let status = "permission",
+      promotionStatus = "notifications-off";
     const requests = [],
-      opens = [];
+      opens = [],
+      promotionOpens = [];
     native.NativeModules.AloLiveTimer = {
       getNotificationReadiness: async () => status,
+      getLiveUpdateStatus: async () => promotionStatus,
+      openLiveUpdateSettings: async () => {
+        promotionOpens.push("open");
+        return true;
+      },
       openNotificationSettings: async (channel) => {
         opens.push(channel);
         return true;
@@ -1895,7 +1902,91 @@ async function run() {
     assert.deepEqual(opens, [false, true]);
     assert(text(screen()).includes("nicht verfügbar"));
     assert(!text(screen()).includes("Android-Einstellungen öffnen"));
+    status = "enabled";
+    promotionStatus = "promotion-off";
+    appListener("active");
+    await settle();
+    settings = screen();
+    assert(text(settings).includes("Live-Updates-Einstellungen öffnen"));
+    assert.deepEqual(promotionOpens, []);
+    press(settings, "Live-Updates-Einstellungen öffnen");
+    await settle();
+    assert.deepEqual(promotionOpens, ["open"]);
+    const stale = screen();
+    promotionStatus = "ready";
+    press(stale, "Live-Updates-Einstellungen öffnen");
+    await settle();
+    assert.deepEqual(promotionOpens, ["open"]);
+    assert(!text(screen()).includes("Live-Updates-Einstellungen öffnen"));
+    assert(text(screen()).includes("tatsächliche Anzeige entscheidet dein Gerät"));
+    promotionStatus = "promoted";
+    appListener("active");
+    await settle();
+    assert(text(screen()).includes("als hervorgehobenes Live Update"));
+    const { normalizeLiveUpdateStatus, liveUpdateSettingsAllowed } = load("./live-update-status");
+    assert.equal(normalizeLiveUpdateStatus({ promoted: true }), "failed");
+    assert.equal(liveUpdateSettingsAllowed("standard"), false);
+    assert.equal(liveUpdateSettingsAllowed("promotion-off"), true);
     reset();
+    delete native.NativeModules.AloLiveTimer;
+    delete native.PermissionsAndroid;
+  }
+  {
+    reset();
+    const { NativeLiveRestTimer } = load("./NativeLiveRestTimer");
+    native.Platform.Version = 36;
+    const posts = [],
+      cancels = [],
+      requests = [];
+    let promoted = "promoted";
+    native.NativeModules.AloLiveTimer = {
+      showCountdown: async (id, deadline) => {
+        posts.push([id, deadline]);
+        return "posted";
+      },
+      cancelCountdown: async (id) => {
+        cancels.push(id);
+        return true;
+      },
+      getLiveUpdateStatus: async () => promoted,
+    };
+    native.PermissionsAndroid = {
+      RESULTS: { GRANTED: "granted" },
+      request: async (p) => {
+        requests.push(p);
+        return "granted";
+      },
+    };
+    const props = { deadline: Date.now() + 120000 };
+    const screen = () => render(NativeLiveRestTimer, props);
+    let timer = screen();
+    assert.equal(posts.length, 0);
+    assert.equal(requests.length, 0);
+    press(timer, "Timer auf Sperrbildschirm anzeigen");
+    await settle();
+    timer = screen();
+    assert.equal(posts.length, 1);
+    assert.equal(requests.length, 1);
+    appListener("active");
+    await settle();
+    timer = screen();
+    assert(text(timer).includes("als hervorgehobenes Live Update"));
+    promoted = "not-posted";
+    appListener("active");
+    await settle();
+    timer = screen();
+    assert(text(timer).includes("Timer erneut anzeigen"));
+    assert.equal(posts.length, 1, "dismissed status must not re-post");
+    press(timer, "Timer erneut anzeigen");
+    await settle();
+    timer = screen();
+    assert.equal(posts.length, 2, "explicit fresh opt-in");
+    assert.notEqual(posts[0][0], posts[1][0]);
+    assert(cancels.includes(posts[0][0]));
+    reset();
+    await settle();
+    assert(cancels.includes(posts[1][0]));
+    delete native.Platform.Version;
     delete native.NativeModules.AloLiveTimer;
     delete native.PermissionsAndroid;
   }

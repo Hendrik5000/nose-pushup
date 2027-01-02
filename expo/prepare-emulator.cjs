@@ -271,6 +271,18 @@ function isolateEmulatorExternalNavigation(sources) {
     nativeSettings,
     "promise.resolve(false)",
   );
+  const promotionSettings = `val promotionIntent = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(promotionIntent)
+            promise.resolve(true)`;
+  if (output["LiveTimerBridge.kt"].split(promotionSettings).length !== 2)
+    throw Error("Review native Live Update settings intent");
+  output["LiveTimerBridge.kt"] = output["LiveTimerBridge.kt"].replace(
+    promotionSettings,
+    "promise.resolve(false)",
+  );
   const reminderSchedule =
     "alarms(context).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, pending)";
   if (

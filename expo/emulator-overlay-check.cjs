@@ -296,6 +296,19 @@ for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
 assert(guarded["NativeLiveRestTimer.js"].includes("NativeModules.AloLiveTimer"));
 assert(!guarded["LiveTimerBridge.kt"].includes("context.startActivity(intent)"));
+assert(!guarded["LiveTimerBridge.kt"].includes("context.startActivity(promotionIntent)"));
+assert(!guarded["LiveTimerBridge.kt"].includes("ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS"));
+assert(guarded["LiveTimerBridge.kt"].includes("fun openLiveUpdateSettings"));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "LiveTimerBridge.kt": offlineSources["LiveTimerBridge.kt"].replace(
+      "context.startActivity(promotionIntent)",
+      "context.startActivity(other)",
+    ),
+  }),
+);
+
 assert(!guarded["DeviceReminder.kt"].includes("setAndAllowWhileIdle("));
 assert(guarded["DeviceReminder.kt"].includes('throw IllegalStateException("Offline-UI-Test")'));
 assert.throws(() =>
