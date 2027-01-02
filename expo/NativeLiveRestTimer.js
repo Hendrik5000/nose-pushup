@@ -18,12 +18,14 @@ const messages = {
     "Der Timer wurde von Android ausgeblendet. Er wird nicht automatisch erneut angezeigt.",
 };
 
-export function NativeLiveRestTimer({ deadline }) {
+export function NativeLiveRestTimer({ deadline, onLiveIntent }) {
   const available =
     Platform.OS === "android" && Platform.Version >= 26 && !!NativeModules.AloLiveTimer;
   const alive = useRef(true);
   const latest = useRef(deadline);
   latest.current = deadline;
+  const intent = useRef(onLiveIntent);
+  intent.current = onLiveIntent;
   const [status, set] = useState("");
   const [busy, wait] = useState(false);
   const [promotion, setPromotion] = useState(null);
@@ -46,12 +48,16 @@ export function NativeLiveRestTimer({ deadline }) {
     alive.current = true;
     return () => {
       alive.current = false;
+      intent.current?.(false);
       void controller.dispose();
     };
   }, [controller]);
   useEffect(() => {
     void controller.update(deadline).then((result) => {
-      if (alive.current && !["inactive", "stale"].includes(result)) set(result);
+      if (alive.current && !["inactive", "stale"].includes(result)) {
+        if (result !== "posted") intent.current?.(false);
+        set(result);
+      }
     });
   }, [controller, deadline]);
   useEffect(() => {
@@ -70,7 +76,10 @@ export function NativeLiveRestTimer({ deadline }) {
       } catch {
         result = "failed";
       }
-      if (current && alive.current) setPromotion(result);
+      if (current && alive.current) {
+        if (result === "not-posted") intent.current?.(false);
+        setPromotion(result);
+      }
     }
     const timer = setTimeout(read, 800);
     const sub = AppState?.addEventListener?.("change", (state) => {
@@ -86,17 +95,21 @@ export function NativeLiveRestTimer({ deadline }) {
   async function handle() {
     if (busy) return;
     if (status === "posted" && promotion !== "not-posted") {
+      intent.current?.(false);
       await controller.stop();
       if (alive.current) set("");
       return;
     }
     wait(true);
+    // Set the explicit intent before the permission dialog can background the app.
+    intent.current?.(true);
     if (status === "posted") await controller.stop();
     if (!alive.current) return;
     let result = await controller.start(latest.current);
     if (result === "posted" && alive.current) result = await controller.update(latest.current);
     if (alive.current) {
       wait(false);
+      if (result !== "posted") intent.current?.(false);
       if (!["stale", "inactive"].includes(result)) set(result);
     }
   }

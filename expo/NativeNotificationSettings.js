@@ -151,7 +151,10 @@ export function NativeNotificationSettings() {
         </Text>
       )}
       <Text style={{ color: "#babec4", lineHeight: 19, fontSize: 13 }}>
-        Satzpausen können auf Wunsch als Live-Timer erscheinen. Die Now Bar hängt vom Gerät ab.
+        Alo erscheint nicht dauerhaft in der Now Bar. Starte im Training eine Satzpause und tippe
+        auf „Timer auf Sperrbildschirm anzeigen“. Sperre dein Handy, während der Timer läuft.
+        Samsung: Einstellungen → Sperrbildschirm und AOD → Now Bar → Live-Benachrichtigungen.
+        Aktiviere dort Alo, falls es angeboten wird. Die Platzierung entscheidet dein Gerät.
         Nachrichten von Freunden und kontogebundene Erinnerungen sind noch nicht als Android-Push
         angebunden.
       </Text>
