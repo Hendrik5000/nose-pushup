@@ -27,6 +27,65 @@ verify_quick_tile(aapt, apk, build / "outputs/bundle/release/app-release.aab", m
 verify_share = runpy.run_path(str(root / "verify-incoming-share.py"))["verify_incoming_share"]
 verify_share(apk, build / "outputs/bundle/release/app-release.aab", manifest)
 
+# Require every individually reviewed DEX marker; report exact missing names.
+# A count duplicated separately from the marker list can silently drift.
+REQUIRED_NATIVE_MARKERS = {
+    b"alolivefog",
+    b"alohealth",
+    b"alotextpicker",
+    b"alolivetimer",
+    b"readextendedtoday",
+    b"readselectedtoday",
+    b"getnotificationreadiness",
+    b"opennotificationsettings",
+    b"getliveupdatestatus",
+    b"openliveupdatesettings",
+    b"canpostpromotednotifications",
+    b"haspromotablecharacteristics",
+    b"showmiralivestatus",
+    b"cancelmiralivestatus",
+    b"getmiralivestatus",
+    b"getmiralivereadiness",
+    b"openmiralivesettings",
+    b"alo_mira_live",
+    b"getdevicereminderstatus",
+    b"scheduledevicereminder",
+    b"canceldevicereminder",
+    b"alodevicecheck",
+    b"getdevicestatus",
+    b"alocapsuledate",
+    b"choosedate",
+    b"aloincomingshare",
+    b"armshare",
+    b"disarmshare",
+    b"takeshare",
+    b"aloimageworkshop",
+    b"armimage",
+    b"disarmimage",
+    b"pickimage",
+    b"exportimage",
+    b"exportcropimage",
+    b"exportqrimage",
+    b"pickcodeimage",
+    b"alo_code_image_read_v1",
+    b"alopdfworkshop",
+    b"armpdf",
+    b"disarmpdf",
+    b"pickpdf",
+    b"exportpdf",
+    b"alodevicehaptics",
+    b"taphaptic",
+    b"alo_native_haptic_input_v1",
+    b"alo_pdf_workshop_native_export_v1",
+    b"alo_image_workshop_native_picker_v1",
+    b"alo_qr_document_export_v1",
+    b"alo.health.workout.export.v1",
+    b"aloworkouthealthexport",
+    b"alosystemalarm",
+    b"android.intent.action.set_alarm",
+    b"android.intent.action.show_alarms",
+}
+
 bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
 for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
     ext = "apk" if suffix == "apk" else "aab"
@@ -51,8 +110,8 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
             for word in ("neonhain", "city-drive"):
                 assert word not in file.lower() and word.encode() not in data and word.encode("utf-16le") not in data, file
             if file.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"readselectedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getliveupdatestatus", b"openliveupdatesettings", b"canpostpromotednotifications", b"haspromotablecharacteristics", b"showmiralivestatus", b"cancelmiralivestatus", b"getmiralivestatus", b"getmiralivereadiness", b"openmiralivesettings", b"alo_mira_live", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare", b"aloimageworkshop", b"armimage", b"disarmimage", b"pickimage", b"exportimage", b"exportcropimage", b"exportqrimage", b"pickcodeimage", b"alo_code_image_read_v1", b"alopdfworkshop", b"armpdf", b"disarmpdf", b"pickpdf", b"exportpdf", b"alodevicehaptics", b"taphaptic", b"alo_native_haptic_input_v1", b"alo_pdf_workshop_native_export_v1", b"alo_image_workshop_native_picker_v1", b"alo_qr_document_export_v1", b"alo.health.workout.export.v1", b"aloworkouthealthexport", b"alosystemalarm", b"android.intent.action.set_alarm", b"android.intent.action.show_alarms"] if x in data)
+                found.update(x for x in REQUIRED_NATIVE_MARKERS if x in data)
                 spotlight_copy_found |= b"copyresult" in data
-        assert len(found) == 52, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
+        assert found == REQUIRED_NATIVE_MARKERS, f"Native DEX markers missing: {sorted(REQUIRED_NATIVE_MARKERS - found)}"
         assert spotlight_copy_found, "Native Spotlight clipboard method missing"
         print(path.name, "verified")
