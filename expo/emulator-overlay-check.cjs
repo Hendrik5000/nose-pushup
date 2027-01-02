@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { addLauncherShortcuts, shortcutResources } = require("./android-launcher-shortcuts.cjs");
+
 const {
   APP_ID,
   EMULATOR_PROFILE,
@@ -139,6 +141,7 @@ assert.deepEqual(
     "Program.js",
     "index.js",
     "more-data.js",
+    "native-launcher-linking.js",
   ],
 );
 for (const file of ["Answer.js", "News.js", "Health.js"])
@@ -151,6 +154,16 @@ assert(
   ),
 );
 assert(!guarded["index.js"].includes("openAuthSessionAsync("));
+assert(guarded["native-launcher-linking.js"].includes("getInitialURL: async () => null"));
+assert(!guarded["native-launcher-linking.js"].includes('from "react-native"'));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "native-launcher-linking.js":
+      offlineSources["native-launcher-linking.js"] + '\nLinking.openURL("https://example.test")',
+  }),
+);
+
 assert(guarded["News.js"].includes("Linking.openURL(codeNewsSource(item.pr))"));
 assert(guarded["Answer.js"].includes("Linking.openURL(url.href)"));
 assert(guarded["Health.js"].includes("Linking.sendIntent("));
@@ -316,11 +329,75 @@ const view = intent(
   ["android.intent.category.BROWSABLE"],
   emulator.appId,
 );
+const shortcutManifest = {
+  application: [
+    {
+      activity: [{ $: { "android:name": ".MainActivity" }, "intent-filter": [launcher] }],
+    },
+  ],
+};
+addLauncherShortcuts(shortcutManifest, arm);
+const firstShortcutManifest = structuredClone(shortcutManifest);
+addLauncherShortcuts(shortcutManifest, arm);
+assert.deepEqual(shortcutManifest, firstShortcutManifest);
+assert.deepEqual(shortcutManifest.application[0].activity[0]["meta-data"], [
+  { $: { "android:name": "android.app.shortcuts", "android:resource": "@xml/alo_shortcuts" } },
+]);
+addLauncherShortcuts(shortcutManifest, emulator);
+assert.deepEqual(shortcutManifest.application[0].activity[0]["meta-data"], []);
+assert.throws(() => addLauncherShortcuts({ application: [{ activity: [] }] }, arm));
+assert.throws(() =>
+  addLauncherShortcuts(
+    {
+      application: [
+        {
+          activity: [
+            {
+              $: { "android:name": ".MainActivity" },
+              "intent-filter": [launcher],
+              "meta-data": [
+                {
+                  $: { "android:name": "android.app.shortcuts", "android:resource": "@xml/other" },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    arm,
+  ),
+);
+assert.deepEqual(shortcutResources(emulator), {});
+const resources = shortcutResources(arm);
+assert.equal(Object.keys(resources).length, 6);
+const shortcutXml = resources["xml/alo_shortcuts.xml"];
+for (const route of ["mira", "nexus", "training", "tools"]) {
+  assert(shortcutXml.includes('android:shortcutId="alo_' + route + '"'));
+  assert(shortcutXml.includes(APP_ID + "://shortcut/" + route + '"'));
+  assert(resources["drawable/alo_shortcut_" + route + ".xml"]);
+}
+assert.equal((shortcutXml.match(/<intent /g) || []).length, 4);
+assert(!shortcutXml.includes(".emulator"));
+
 const fixture = {
   manifest: {
     application: [
       {
-        activity: [{ "intent-filter": [launcher, view] }],
+        activity: [
+          {
+            "intent-filter": [launcher, view],
+            "meta-data": [
+              {
+                $: {
+                  "android:name": "android.app.shortcuts",
+                  "android:resource": "@xml/alo_shortcuts",
+                },
+              },
+              { $: { "android:name": "other", "android:value": "keep" } },
+            ],
+          },
+        ],
         receiver: [
           { $: { "android:name": ".AloDeviceReminderReceiver", "android:exported": "false" } },
           { $: { "android:name": "other.Receiver", "android:exported": "false" } },
@@ -333,6 +410,9 @@ assert.deepEqual(
   isolateEmulatorManifest(fixture).manifest.application[0].activity[0]["intent-filter"],
   [launcher],
 );
+assert.deepEqual(fixture.manifest.application[0].activity[0]["meta-data"], [
+  { $: { "android:name": "other", "android:value": "keep" } },
+]);
 assert.deepEqual(fixture.manifest.application[0].receiver, [
   { $: { "android:name": "other.Receiver", "android:exported": "false" } },
 ]);

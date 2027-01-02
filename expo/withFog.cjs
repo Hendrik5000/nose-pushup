@@ -4,10 +4,15 @@ const {
   withMainApplication,
 } = require("expo/config-plugins");
 const { configureAndroidGradle } = require("./android-build-profile.cjs");
+const {
+  addLauncherShortcuts,
+  installLauncherShortcutResources,
+} = require("./android-launcher-shortcuts.cjs");
 const fs = require("node:fs"),
   path = require("node:path");
 function install(src, root) {
   const dir = path.join(root, "app/src/main/java/app/lovable/nosypushup");
+  installLauncherShortcutResources(root);
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
@@ -69,6 +74,7 @@ function addHealth(doc) {
 module.exports = (config) => {
   config = withAndroidManifest(config, (mod) => {
     addHealth(mod.modResults.manifest);
+    addLauncherShortcuts(mod.modResults.manifest);
     return mod;
   });
   config = withAppBuildGradle(config, (mod) => {
@@ -87,6 +93,7 @@ if (require.main === module) {
   parsed.parseString(fs.readFileSync(manifest, "utf8"), (error, data) => {
     if (error) throw error;
     addHealth(data.manifest);
+    addLauncherShortcuts(data.manifest);
     fs.writeFileSync(manifest, new xml.Builder({ headless: true }).buildObject(data) + "\n");
   });
   const app = "android/app/build.gradle";

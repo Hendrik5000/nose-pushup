@@ -55,6 +55,7 @@ def check_permissions(output, blocked):
 
 
 def check_activity_deeplinks(output):
+    assert "android.app.shortcuts" not in output, "Native launcher shortcuts must be absent in offline APK"
     assert "AloDeviceReminderReceiver" not in output, "Device reminder receiver must not be registered in offline APK"
     assert "android:sharedUserId" not in output, "Emulator package must use an independent sandbox"
     # AAPT also lists harmless URI schemes under <queries>. Only component intent
@@ -100,6 +101,9 @@ def check_zip(apk, bundle):
         found = set()
         for filename in archive.namelist():
             data = archive.read(filename).lower()
+            if filename.startswith("res/") and filename.endswith(".xml"):
+                marker = "app.lovable.nosypushup://shortcut/"
+                assert marker.encode() not in data and marker.encode("utf-16le") not in data, "Production shortcut XML leaked into offline APK"
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):

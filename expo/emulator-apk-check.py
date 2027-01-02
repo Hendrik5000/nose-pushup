@@ -86,6 +86,46 @@ class APKGuardTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             verify.check_activity_deeplinks(GOOD_MANIFEST.replace("android.intent.category.LAUNCHER", "not.launcher"))
 
+    def test_launcher_shortcut_metadata(self):
+        with self.assertRaises(AssertionError):
+            verify.check_activity_deeplinks(GOOD_MANIFEST + '    E: meta-data\n      A: android:name="android.app.shortcuts"\n')
+        check = runpy.run_path(str(Path(__file__).with_name("verify-launcher-shortcuts.py")))
+        manifest = """
+E: manifest
+  E: application
+    E: activity
+      A: android:name(0x01010003)="app.lovable.nosypushup.MainActivity"
+      E: intent-filter
+        E: action
+          A: android:name(0x01010003)="android.intent.action.MAIN"
+        E: category
+          A: android:name(0x01010003)="android.intent.category.LAUNCHER"
+      E: meta-data
+        A: android:name(0x01010003)="android.app.shortcuts"
+        A: android:resource(0x01010025)=@0x7f130001
+"""
+        self.assertEqual(check["check_shortcut_manifest"](manifest), 0x7f130001)
+        for bad in [manifest.replace("MainActivity", "Other"), manifest.replace("@0x7f130001", "@0x0"), manifest + manifest]:
+            with self.assertRaises(AssertionError):
+                check["check_shortcut_manifest"](bad)
+        xml = "E: shortcuts\n" + "\n".join(
+            f"""  E: shortcut
+    A: android:shortcutId(0x01010501)="alo_{route}"
+    A: android:shortcutShortLabel(0x01010502)=@0x7f100001
+    A: android:shortcutLongLabel(0x01010503)=@0x7f100002
+    A: android:icon(0x01010002)=@0x7f020001
+    E: intent
+      A: android:action(0x0101002d)="android.intent.action.VIEW"
+      A: android:targetPackage(0x01010021)="app.lovable.nosypushup"
+      A: android:targetClass(0x0101002e)="app.lovable.nosypushup.MainActivity"
+      A: android:data(0x0101002f)="app.lovable.nosypushup://shortcut/{route}" """
+            for route in ("mira", "nexus", "training", "tools")
+        )
+        check["check_shortcut_xml"](xml)
+        for bad in [xml.replace("shortcut/nexus", "shortcut/nexus?account=other"), xml.replace("android.intent.action.VIEW", "android.intent.action.SEND", 1), xml + "\n  E: shortcut\n"]:
+            with self.assertRaises(AssertionError):
+                check["check_shortcut_xml"](bad)
+
     def test_production_reminder_manifest(self):
         verify_manifest = runpy.run_path(str(Path(__file__).with_name("verify-device-reminder-manifest.py")))["check_device_reminder_manifest"]
         good = GOOD_MANIFEST + """
@@ -102,6 +142,12 @@ class APKGuardTest(unittest.TestCase):
 
     def test_zip(self):
         verify.check_zip(fixture_zip(), GOOD_BUNDLE)
+        leaked = fixture_zip()
+        with ZipFile(leaked, "a") as archive:
+            archive.writestr("res/shortened.xml", b"app.lovable.nosypushup://shortcut/nexus")
+        leaked.seek(0)
+        with self.assertRaisesRegex(AssertionError, "Production shortcut XML"):
+            verify.check_zip(leaked, GOOD_BUNDLE)
         with self.assertRaises(AssertionError):
             verify.check_zip(fixture_zip("arm64-v8a"), GOOD_BUNDLE)
         with self.assertRaises(AssertionError):

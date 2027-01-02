@@ -35,6 +35,12 @@ import { Account, NativeSettingsHeader } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
+import {
+  createLauncherRouteReceiver,
+  launcherIntentCurrent,
+  launcherNavigationMode,
+} from "./native-launcher-route";
+import { subscribeLauncherLinks } from "./native-launcher-linking";
 import { prepareSpotlightMiraDraft } from "./spotlight-mira-draft";
 import { preparePromptMiraDraft } from "./native-prompt-shelf";
 import {
@@ -177,7 +183,7 @@ function Login() {
   }
   return <Welcome {...{ login, email, password, E, P, busy }} />;
 }
-function Shell({ uid, spotlightAccount, accountContact }) {
+function Shell({ uid, spotlightAccount, accountContact, launcherIntent }) {
   const [stack, S] = useState(["Mira"]),
     page = stack.at(-1),
     [peer, C] = useState(null),
@@ -635,6 +641,88 @@ function Shell({ uid, spotlightAccount, accountContact }) {
     L("");
     S((s) => (s.includes(p) ? s.slice(0, s.indexOf(p) + 1) : [...s, p]));
   };
+  const lastLauncher = useRef(0);
+  const launcherConfirming = useRef(false);
+  const launcherContext = useRef(null);
+  launcherContext.current = {
+    page,
+    intent: launcherIntent,
+    go,
+    blocked: () =>
+      !!(
+        busy ||
+        sending.current ||
+        request.current ||
+        talk ||
+        listening ||
+        liveSpeech.current ||
+        dictation.current ||
+        spokenRequest.current ||
+        reading ||
+        picker
+      ),
+    draft: () => !!(promptRef.current.trim() || draft.trim() || quote),
+  };
+  useEffect(() => {
+    const intent = launcherIntent;
+    if (!launcherIntentCurrent(intent, spotlightAccount) || intent.id <= lastLauncher.current)
+      return;
+    lastLauncher.current = intent.id;
+    const context = launcherContext.current;
+    const start = routeNow.current;
+    const mode = launcherNavigationMode({
+      current: start,
+      target: intent.page,
+      busy: context.blocked(),
+      draft: context.draft(),
+      warm: intent.warm,
+    });
+    if (mode === "same" || mode === "blocked") return;
+    function open() {
+      const now = launcherContext.current;
+      if (
+        !launcherIntentCurrent(intent, spotlightAccount) ||
+        now.intent?.id !== intent.id ||
+        routeNow.current !== start ||
+        now.page !== start ||
+        now.blocked() ||
+        now.draft()
+      )
+        return;
+      now.go(intent.page);
+    }
+    if (mode === "open") {
+      open();
+    } else if (!launcherConfirming.current) {
+      launcherConfirming.current = true;
+      Alert.alert(
+        "Schnellzugriff",
+        intent.page + " öffnen? Deine aktuelle Ansicht wird geschlossen.",
+        [
+          {
+            text: "Abbrechen",
+            style: "cancel",
+            onPress: () => {
+              launcherConfirming.current = false;
+            },
+          },
+          {
+            text: "Öffnen",
+            onPress: () => {
+              launcherConfirming.current = false;
+              open();
+            },
+          },
+        ],
+        {
+          cancelable: true,
+          onDismiss: () => {
+            launcherConfirming.current = false;
+          },
+        },
+      );
+    }
+  }, [launcherIntent, spotlightAccount]);
   function draftFromSpotlight(query, source) {
     if (spotlightAccount.owner !== uid) return "stale";
     const result = prepareSpotlightMiraDraft(
@@ -1683,10 +1771,14 @@ function Shell({ uid, spotlightAccount, accountContact }) {
 import { GameShelf } from "./GameShelf";
 function App() {
   const [session, set] = useState(undefined);
+  const [launcherIntent, setLauncherIntent] = useState(null);
   const accountScope = useRef(createSpotlightAccountScope()).current;
   useEffect(() => {
+    const launcher = createLauncherRouteReceiver(setLauncherIntent);
+    const stopLauncher = subscribeLauncherLinks(launcher);
     const { data } = db.auth.onAuthStateChange((_, s) => {
       accountScope.update(s?.user.id ?? null);
+      launcher.account(s ? accountScope.capture(s.user.id) : null);
       set(s);
     });
     const sub = AppState.addEventListener("change", (s) =>
@@ -1694,6 +1786,8 @@ function App() {
     );
     return () => {
       accountScope.update(null);
+      stopLauncher();
+      launcher.close();
       data.subscription.unsubscribe();
       sub.remove();
     };
@@ -1707,6 +1801,7 @@ function App() {
           uid={session.user.id}
           accountContact={session.user.is_anonymous === false ? session.user.email : undefined}
           spotlightAccount={spotlightAccount}
+          launcherIntent={launcherIntent}
         />
       ) : (
         <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
