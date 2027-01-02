@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { randomUUID } from "expo-crypto";
 import { LinearGradient, Pressable, Text, TextInput, View, useTheme } from "./Theme";
 import { nativeCountdownStops } from "./app-icon-colors";
 import { ToolButton } from "./NativeToolPanels";
@@ -13,6 +14,7 @@ import {
   validDay,
 } from "./native-daily-tools";
 import { ingredients } from "./studio-recipe";
+import { makeRecipe, recipeToShopping } from "./native-recipe";
 
 import { nativeDailyStore as store } from "./native-daily-store";
 const row = { flexDirection: "row", alignItems: "center", gap: 8 };
@@ -417,8 +419,15 @@ function portion(value) {
     ? Number(value)
     : null;
 }
-export function RecipePanel({ tone, current }) {
-  const [raw, setRaw] = useState(""),
+export function RecipePanel({ tone, uid, current }) {
+  const recipes = useDaily("recipes", uid, current),
+    shopping = useDaily("shopping", uid, current);
+  const [name, setName] = useState(""),
+    [opened, setOpened] = useState(null),
+    [targets, setTargets] = useState({}),
+    [notice, setNotice] = useState(""),
+    [undo, setUndo] = useState(null),
+    [raw, setRaw] = useState(""),
     [from, setFrom] = useState("2"),
     [to, setTo] = useState("4"),
     [method, setMethod] = useState("");
@@ -432,88 +441,286 @@ export function RecipePanel({ tone, current }) {
     } catch (e) {
       error = e.message;
     }
+  function resetDraft() {
+    setName("");
+    setRaw("");
+    setMethod("");
+    setFrom("2");
+    setTo("4");
+  }
+  function save() {
+    if (!current() || !recipes.ready || recipes.busy || a === null || !name.trim()) return;
+    let recipe;
+    try {
+      recipe = makeRecipe(randomUUID(), name, a, raw, method);
+    } catch (e) {
+      setNotice(e.message);
+      return;
+    }
+    setNotice("");
+    void recipes.change(
+      (rows) => [...rows, recipe],
+      () => {
+        setTargets((old) => ({ ...old, [recipe.id]: String(b ?? a) }));
+        resetDraft();
+        setOpened(false);
+        setNotice("Rezept gespeichert.");
+      },
+    );
+  }
+  function remove(recipe) {
+    setNotice("");
+    void recipes.change(
+      (rows) => {
+        if (!rows.some((r) => r.id === recipe.id && JSON.stringify(r) === JSON.stringify(recipe)))
+          throw Error("Das Rezept wurde inzwischen geändert.");
+        return rows.filter((r) => r.id !== recipe.id);
+      },
+      () => {
+        setUndo(recipe);
+        setNotice("Rezept entfernt.");
+      },
+    );
+  }
+  function restore() {
+    const recipe = undo;
+    if (!recipe) return;
+    void recipes.change(
+      (rows) => {
+        if (rows.some((r) => r.id === recipe.id)) throw Error("Rezept ist bereits vorhanden.");
+        return [...rows, recipe];
+      },
+      () => {
+        setUndo(null);
+        setNotice("Rezept wiederhergestellt.");
+      },
+    );
+  }
+  function transfer(recipe, target) {
+    if (!current() || target === null) return;
+    setNotice("");
+    void shopping.change(
+      (rows) => recipeToShopping(rows, recipe, target),
+      () => {
+        setNotice("Zutaten stehen auf deiner Einkaufsliste.");
+      },
+    );
+  }
+  const formOpen = opened ?? !recipes.rows.length;
   return (
     <View style={{ gap: 14 }}>
-      <Text style={label}>Portionen umrechnen</Text>
-      <View style={row}>
-        {[
-          ["Ausgangsportionen", from, setFrom],
-          ["Zielportionen", to, setTo],
-        ].map(([name, value, write]) => (
-          <View key={name} style={{ flex: 1, gap: 6 }}>
-            <Text style={sub}>{name}</Text>
-            <TextInput
-              accessibilityLabel={name}
-              value={value}
-              onChangeText={(v) => {
-                if (current()) write(v);
-              }}
-              keyboardType="number-pad"
-              maxLength={3}
-              style={field}
-            />
-          </View>
-        ))}
-      </View>
-      {(a === null || b === null) && <Text style={sub}>1 bis 100 Portionen wählen.</Text>}
-      <Text style={label}>Zutaten, eine je Zeile</Text>
-      <TextInput
-        accessibilityLabel="Zutaten"
-        multiline
-        maxLength={2500}
-        value={raw}
-        onChangeText={(v) => {
-          if (current()) setRaw(v);
+      <ToolButton
+        label={formOpen ? "Neues Rezept einklappen" : "Neues Rezept"}
+        tone={tone}
+        onPress={() => {
+          if (current()) setOpened(!formOpen);
         }}
-        placeholder={"200 g Reis\n1 Paprika"}
-        placeholderTextColor="#999"
-        style={{ ...field, minHeight: 140, textAlignVertical: "top", paddingVertical: 12 }}
       />
-      {!!error && (
-        <Text accessibilityLiveRegion="polite" style={sub}>
-          {error}
-        </Text>
-      )}
-      {!!result.length && (
-        <View
-          originalColors
-          style={{ backgroundColor: tone.soft, borderRadius: 20, padding: 14, gap: 8 }}
-        >
-          <Text style={label}>{b} Portionen</Text>
-          {result.map((line, i) => (
-            <Text key={i} style={{ ...label, fontWeight: "400" }}>
-              {line}
+      {formOpen && (
+        <View style={{ gap: 10 }}>
+          <Text style={label}>Rezept</Text>
+          <TextInput
+            accessibilityLabel="Rezept"
+            placeholder="Gebratener Reis"
+            placeholderTextColor="#999"
+            value={name}
+            onChangeText={(v) => {
+              if (current()) setName(v);
+            }}
+            maxLength={100}
+            style={field}
+          />
+          <Text style={label}>Portionen umrechnen</Text>
+          <View style={row}>
+            {[
+              ["Ausgangsportionen", from, setFrom],
+              ["Zielportionen", to, setTo],
+            ].map(([name, value, write]) => (
+              <View key={name} style={{ flex: 1, gap: 6 }}>
+                <Text style={sub}>{name}</Text>
+                <TextInput
+                  accessibilityLabel={name}
+                  value={value}
+                  onChangeText={(v) => {
+                    if (current()) write(v);
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={3}
+                  style={field}
+                />
+              </View>
+            ))}
+          </View>
+          {(a === null || b === null) && <Text style={sub}>1 bis 100 Portionen wählen.</Text>}
+          <Text style={label}>Zutaten, eine je Zeile</Text>
+          <TextInput
+            accessibilityLabel="Zutaten"
+            multiline
+            maxLength={2500}
+            value={raw}
+            onChangeText={(v) => {
+              if (current()) setRaw(v);
+            }}
+            placeholder={"200 g Reis\n1 Paprika"}
+            placeholderTextColor="#999"
+            style={{
+              ...field,
+              minHeight: 140,
+              textAlignVertical: "top",
+              paddingVertical: 12,
+            }}
+          />
+          {!!error && (
+            <Text accessibilityLiveRegion="polite" style={sub}>
+              {error}
             </Text>
-          ))}
+          )}
+          {!!result.length && (
+            <View
+              originalColors
+              style={{
+                backgroundColor: tone.soft,
+                borderRadius: 20,
+                padding: 14,
+                gap: 8,
+              }}
+            >
+              <Text style={label}>{b} Portionen</Text>
+              {result.map((line, i) => (
+                <Text key={i} style={{ ...label, fontWeight: "400" }}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          )}
+          <Text style={label}>Zubereitung</Text>
+          <TextInput
+            accessibilityLabel="Zubereitung"
+            multiline
+            value={method}
+            onChangeText={(v) => {
+              if (current()) setMethod(v);
+            }}
+            maxLength={2000}
+            style={{
+              ...field,
+              minHeight: 88,
+              textAlignVertical: "top",
+              paddingVertical: 12,
+            }}
+          />
+          <ToolButton
+            label="Zurücksetzen"
+            tone={tone}
+            disabled={!raw && !method && !name}
+            onPress={() => {
+              if (current()) {
+                resetDraft();
+              }
+            }}
+          />
+          <ToolButton
+            label="Rezept speichern"
+            tone={tone}
+            main
+            disabled={
+              !recipes.ready || recipes.busy || !name.trim() || !raw.trim() || a === null || !!error
+            }
+            onPress={save}
+          />
         </View>
       )}
-      <Text style={label}>Zubereitung</Text>
-      <TextInput
-        accessibilityLabel="Zubereitung"
-        multiline
-        value={method}
-        onChangeText={(v) => {
-          if (current()) setMethod(v);
-        }}
-        maxLength={2000}
-        style={{ ...field, minHeight: 88, textAlignVertical: "top", paddingVertical: 12 }}
-      />
-      <ToolButton
-        label="Zurücksetzen"
-        tone={tone}
-        disabled={!raw && !method}
-        onPress={() => {
-          if (current()) {
-            setRaw("");
-            setMethod("");
-            setFrom("2");
-            setTo("4");
+      {recipes.rows.map((recipe) => {
+        const targetText = targets[recipe.id] ?? String(recipe.base),
+          target = portion(targetText);
+        let scaled = [],
+          invalid = "";
+        if (target !== null) {
+          try {
+            scaled = ingredients(recipe.raw, recipe.base, target);
+          } catch (e) {
+            invalid = e.message;
           }
-        }}
-      />
+        }
+        return (
+          <View
+            key={recipe.id}
+            style={{
+              gap: 8,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: "#ffffff24",
+            }}
+          >
+            <View style={row}>
+              <Text accessibilityRole="header" style={{ ...label, flex: 1, fontSize: 17 }}>
+                {recipe.title}
+              </Text>
+              <ToolButton
+                label="×"
+                accessibilityLabel={recipe.title + " entfernen"}
+                tone={tone}
+                disabled={recipes.busy || shopping.busy}
+                onPress={() => remove(recipe)}
+              />
+            </View>
+            <Text style={sub}>Gewünschte Portionen</Text>
+            <TextInput
+              accessibilityLabel={recipe.title + " Portionen"}
+              value={targetText}
+              maxLength={3}
+              keyboardType="number-pad"
+              style={field}
+              onChangeText={(v) => {
+                if (current()) setTargets((old) => ({ ...old, [recipe.id]: v }));
+              }}
+            />
+            {target === null && <Text style={sub}>1 bis 100 Portionen wählen.</Text>}
+            {!!invalid && (
+              <Text accessibilityLiveRegion="polite" style={sub}>
+                {invalid}
+              </Text>
+            )}
+            {scaled.map((item, index) => (
+              <Text key={index} style={{ ...label, fontWeight: "400" }}>
+                {item}
+              </Text>
+            ))}
+            {!!recipe.method && <Text style={sub}>{recipe.method}</Text>}
+            <ToolButton
+              label="Auf die Einkaufsliste"
+              accessibilityLabel={recipe.title + " auf die Einkaufsliste"}
+              tone={tone}
+              main
+              disabled={
+                !shopping.ready ||
+                shopping.busy ||
+                recipes.busy ||
+                target === null ||
+                !scaled.length
+              }
+              onPress={() => transfer(recipe, target)}
+            />
+          </View>
+        );
+      })}
+      {!!undo && (
+        <ToolButton label="Rückgängig" tone={tone} disabled={recipes.busy} onPress={restore} />
+      )}
+      {!!notice && (
+        <Text style={sub} accessibilityLiveRegion="polite">
+          {notice}
+        </Text>
+      )}
+      {!!shopping.error && (
+        <Text style={sub} accessibilityLiveRegion="polite">
+          {shopping.error}
+        </Text>
+      )}
+      <LocalNote model={recipes} />
       <Text style={sub}>
-        Nur Portionsrechner. Das Rezeptbuch, Speichern und die Übergabe an die Einkaufsliste fehlen
-        noch. Der Entwurf bleibt flüchtig.
+        Die Zutaten gehen in deine lokale Alo-Einkaufsliste. Übernahme als synchronisierte Aufgabe
+        fehlt noch.
       </Text>
     </View>
   );

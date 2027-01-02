@@ -1,0 +1,8 @@
+# Native Kochbuch · Website-Parität (WT)
+
+- Web-Referenz: `src/components/studio/Daily.tsx` (`Cook`, `ValidRecipe`) und gemeinsame Portionslogik `studio-recipe.ts`.
+- Echte Einträge mit Titel, Basisportionen, Zutaten und Zubereitung werden konto-/gerätegebunden über den vorhandenen serialisierten SecureStore gespeichert. Einträge bleiben nach Wiederöffnen erhalten; beliebige Zielportionen, Löschen/Rückgängig, keine automatische Löschung. Maximal 15 Rezepte, 10.000 Zeichen pro Speicherwert, bestehende Daten bei ungültigem Inhalt unverändert.
+- Explizites Übernehmen der skalierten Zutaten in dieselbe native Alo-Einkaufsliste, mit case-insensitiver Deduplizierung, Wiederöffnen erledigter identischer Artikel und atomarer Ablehnung bei Überschreiten der 25 Einträge. Keine Split-Logik für Kommazahlen oder Zutaten mit „und“. Zu lange Namen (>80 Zeichen) werden mit Hinweis abgelehnt, nicht still abgeschnitten. Kein Anbieteraufruf oder Datenbankzugriff.
+- Bewährter flüchtiger Portionsrechner bleibt erhalten, damit man keine Rezeptdaten speichern muss. Auf gespeicherten Rezepten kann man unabhängig die Zielportionen verändern.
+- Tests: gezielter actual-component-/Store-Test mit bestehenden nativen React-Testadapter und echten Helfern; 320/390/768, beide Themes, tatsächliches Eingeben/Speichern/Wiederöffnen, 2→3 Portionen mit Dezimalkomma, wiederholte Übernahme ohne Duplikate, getrennte Konten, Löschen/Rückgängig und Reject bei voller Liste. Vollständige CI und optischer Gerätevergleich separat.
+- Offen: Web-Synchronisierung der Einträge (auch Web-Kochbuch ist gerätelokal), Übernahme als synchronisierte Alo-Aufgabe wie in Web und echte visuelle Geräteabnahme. Kein vollständiger 1:1-Status.
