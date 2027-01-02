@@ -6,6 +6,7 @@ let state = [],
   refs = [],
   effects = [],
   scheduled = [],
+  stateChanged = false,
   hook = 0,
   refAt = 0,
   effectAt = 0,
@@ -23,7 +24,9 @@ const react = {
     return [
       state[i],
       (v) => {
-        state[i] = typeof v === "function" ? v(state[i]) : v;
+        const next = typeof v === "function" ? v(state[i]) : v;
+        if (!Object.is(state[i], next)) stateChanged = true;
+        state[i] = next;
       },
     ];
   },
@@ -172,6 +175,16 @@ function render(Component, props) {
   for (const fn of scheduled) fn();
   return tree;
 }
+// Model React's Object.is state bailout: an effect that only sets identical
+// primitive values must not magically receive another render from the harness.
+function renderUntilSettled(Component, props) {
+  for (let pass = 0; pass < 10; pass++) {
+    stateChanged = false;
+    const tree = render(Component, props);
+    if (!stateChanged) return tree;
+  }
+  throw Error("Render did not settle");
+}
 function nodes(node, predicate) {
   if (Array.isArray(node)) return node.flatMap((item) => nodes(item, predicate));
   if (!node || typeof node !== "object") return [];
@@ -216,6 +229,7 @@ async function run() {
   await require("./native-qr-view-test.cjs")({
     load,
     render,
+    renderUntilSettled,
     reset,
     nodes,
     text,

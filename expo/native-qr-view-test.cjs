@@ -5,6 +5,7 @@ const path = require("node:path");
 module.exports = async ({
   load,
   render,
+  renderUntilSettled,
   reset,
   nodes,
   text,
@@ -116,8 +117,8 @@ module.exports = async ({
       reset();
       dimensions({ width, height: 800, fontScale: 1.5 });
       theme(light);
-      screen();
-      let view = screen();
+      // No artificial second render: the first empty mount must schedule its own update.
+      let view = renderUntilSettled(NativeQr, props);
       assert(button(view, "QR-Code erstellen").props.disabled);
       field(view, "Text oder Link für den QR-Code", "Grüße 🌍");
       view = screen();
@@ -138,10 +139,12 @@ module.exports = async ({
       allowed = false;
       assert.equal(screen(), null);
       allowed = true;
-      screen({ ...props, uid: "qr-second" });
-      view = screen({ ...props, uid: "qr-second" });
+      view = renderUntilSettled(NativeQr, { ...props, uid: "qr-second" });
       assert.equal(code(view).length, 0);
       assert(button(view, "QR-Code erstellen").props.disabled);
+      view = renderUntilSettled(NativeQr, { ...props, uid: "qr-third" });
+      assert(button(view, "QR-Code erstellen").props.disabled);
+      assert.equal(code(view).length, 0, "empty owner switch also settles");
     }
   reset();
   dimensions({ width: 390, height: 800, fontScale: 1 });

@@ -9,6 +9,7 @@ export function NativeQr({ tone, uid, current }) {
   const [draft, setDraft] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [readyScope, setReadyScope] = useState(null);
   const scope = useRef(null),
     lease = useRef(current);
   lease.current = current;
@@ -22,6 +23,8 @@ export function NativeQr({ tone, uid, current }) {
     setDraft("");
     setResult(null);
     setError("");
+    // Initial empty-state resets are no-ops; explicitly schedule the first visible render.
+    setReadyScope(issued);
     return () => {
       issued.active = false;
     };
@@ -54,7 +57,7 @@ export function NativeQr({ tone, uid, current }) {
       }
     }
   };
-  if (!allowed()) return null;
+  if (readyScope !== issued || !allowed()) return null;
   const shown = result?.input === draft ? result : null;
   return (
     <View style={{ gap: 14 }}>

@@ -1,0 +1,5 @@
+# Native QR-Studio: erster sichtbarer Start
+
+- Befund: Beim ersten Mount war der Besitzertoken noch nicht aktiv; der Effekt setzte ausschließlich bereits identische primitive Zustände. React konnte alle Updates verwerfen, wodurch das QR-Panel leer blieb. Der bisherige Harness erzwang einen zweiten Render und verdeckte den Fehler.
+- Korrektur: Der Effekt speichert den erstmalig freigegebenen Scope zusätzlich im React-State. Die UI bleibt bis zur Aktivierung des exakten Scopes ausgeblendet. Alte Entwürfe und Handler bleiben bei Konto-/Scope-Wechsel gesperrt.
+- Abnahme: Mit echtem React 19 und dem Test-Renderer wurde der leere Erststart vorher reproduziert und danach die Eingabe, QR-Erstellung, zwei Kontowechsel, ein alter Handler und die Sperre geprüft. Der dauerhafte Tool-Harness modelliert die Object.is-Update-Sperre und verlangt selbstständiges Einblenden auch bei leerem Kontowechsel. Android-Emulator- und vollständige CI-Abnahme getrennt. Keine neuen Provider, Rechte, Datenbank- oder Speicherzugriffe.
