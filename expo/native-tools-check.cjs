@@ -2569,12 +2569,69 @@ async function run() {
     }
     reset();
   }
+  {
+    const { createBoardNavigation } = load("./NativeToolsApp");
+    let active = true;
+    let state = "clean";
+    const visits = [];
+    const alerts = [];
+    const board = createBoardNavigation({
+      current: () => active,
+      state: () => state,
+      close: () => {
+        active = false;
+        visits.push("close");
+      },
+      open: (id) => visits.push(id),
+      alert: (...args) => alerts.push(args),
+    });
+    board.openTool("board");
+    board.openTool("invalid");
+    assert.deepEqual(visits, []);
+    state = "blocked";
+    board.leave(() => visits.push("Mira"));
+    assert.deepEqual(visits, []);
+    state = "draft";
+    board.leave(() => visits.push("Apps"));
+    board.leave(() => visits.push("Mira"));
+    assert.equal(alerts.length, 1, "only the first destination can be confirmed");
+    alerts[0][2][0].onPress();
+    assert.deepEqual(visits, [], "cancel does not leave");
+    board.openTool("max");
+    alerts[1][3].onDismiss();
+    alerts[1][2][1].onPress();
+    assert.deepEqual(visits, [], "dismissed prompt is stale");
+    board.openTool("max");
+    alerts[2][2][1].onPress();
+    alerts[2][2][1].onPress();
+    assert.deepEqual(visits, ["close", "max"], "discard continues exact tool once");
+    const revoked = createBoardNavigation({
+      current: () => active,
+      state: () => state,
+      close: () => visits.push("unexpected"),
+      open: (id) => visits.push(id),
+      alert: (...args) => alerts.push(args),
+    });
+    active = true;
+    revoked.leave(() => visits.push("Nexus"));
+    active = false;
+    alerts.at(-1)[2][1].onPress();
+    assert.deepEqual(visits, ["close", "max"], "revoked owner cannot navigate");
+    active = true;
+    state = "clean";
+    board.leave(() => visits.push("Apps"));
+    assert.deepEqual(visits, ["close", "max", "close", "Apps"], "clean exit is direct");
+  }
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(
     source.includes('page === "Werkzeuge" && (') &&
       source.includes("<NativeToolsApp") &&
       source.includes("<NativeWorkspaceTabs") &&
-      source.includes('routeNow.current === "Werkzeuge"'),
+      source.includes('routeNow.current === "Werkzeuge"') &&
+      source.includes("boardNavigation={boardNavigation}") &&
+      source.includes("boardNavigation.current.leave(() => navigate(p, pathId))") &&
+      source.includes("boardNavigation.current.leave()") &&
+      source.includes('scrollEnabled={page !== "Werkzeuge" || !boardDrawing}'),
   );
   console.log(
     "42 Web IDs, actual native 320/390/768 themes, calculation, clipboard, warmup, shopping/countdown/recipe, grades/cards/race, actual Mira edits/reads and owner-isolated serialized local persistence passed",

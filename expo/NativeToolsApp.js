@@ -720,6 +720,51 @@ export function NativeWorkspaceTabs({ page, go, current, keyboardVisible }) {
   );
 }
 
+// A board owns its exit lease, including the requested destination. The
+// native alert can finish later; only the still-current editor may continue.
+export function createBoardNavigation({ current, state, close, open, alert }) {
+  let prompt = null;
+  function leave(after = () => {}) {
+    if (!current() || prompt) return;
+    const value = state();
+    const finish = () => {
+      if (!current()) return;
+      close();
+      after();
+    };
+    if (value === "clean") return finish();
+    if (value !== "draft") return;
+    const token = {};
+    prompt = token;
+    const dismiss = () => {
+      if (prompt === token) prompt = null;
+    };
+    alert(
+      "Ungespeicherte Skizze",
+      "Möchtest du deinen Entwurf verwerfen? Gespeicherte Skizzen bleiben erhalten.",
+      [
+        { text: "Weiterarbeiten", style: "cancel", onPress: dismiss },
+        {
+          text: "Entwurf verwerfen",
+          style: "destructive",
+          onPress: () => {
+            if (prompt !== token) return;
+            dismiss();
+            if (current() && state() === "draft") finish();
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: dismiss },
+    );
+  }
+  return {
+    leave,
+    openTool(id) {
+      if (id !== "board" && supportedTool(id)) leave(() => open(id));
+    },
+  };
+}
+
 export function NativeToolsApp({
   uid,
   account,
@@ -731,7 +776,12 @@ export function NativeToolsApp({
   openExercises,
   pendingTool,
   openMira,
+  boardNavigation,
+  onBoardOpen,
+  onBoardDrawing,
 }) {
+  const { light } = useTheme();
+  const { width } = useWindowDimensions();
   const [query, change] = useState(""),
     [editing, edit] = useState(false),
     [selected, select] = useState(null),
@@ -744,6 +794,16 @@ export function NativeToolsApp({
   const [recent, saveRecent, recentReady] = useLocal("tools.recent." + uid, [], validRecent);
   const chosen = useRef(null);
   const generation = useRef(0);
+  const exitGuard = useRef(null);
+  const boardLease = useRef(null);
+  function clearBoard() {
+    if (boardNavigation && boardLease.current && boardNavigation.current === boardLease.current) {
+      boardNavigation.current = null;
+      onBoardDrawing?.(false);
+    }
+    boardLease.current = null;
+    exitGuard.current = null;
+  }
   const latestFavorites = useRef(favorites);
   const latestRecent = useRef(recent);
   latestFavorites.current = favorites;
@@ -753,6 +813,7 @@ export function NativeToolsApp({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      clearBoard();
       chosen.current = null;
       generation.current++;
     };
@@ -761,11 +822,25 @@ export function NativeToolsApp({
     mounted.current && account.owner === uid && account.current() && routeCurrent();
   function open(id) {
     if (!current() || !supportedTool(id)) return;
+    if (boardLease.current) return boardLease.current.openTool(id);
     if (id === "universe") openUniverse();
     else if (id === "spaces") openSpaces();
     else {
       const lease = { id, epoch: ++generation.current };
       chosen.current = lease;
+      if (id === "board" && boardNavigation) {
+        const board = createBoardNavigation({
+          current: () =>
+            current() && chosen.current === lease && generation.current === lease.epoch,
+          state: () => exitGuard.current?.(),
+          close,
+          open,
+          alert: (...args) => Alert.alert(...args),
+        });
+        boardLease.current = board;
+        boardNavigation.current = board;
+        onBoardOpen?.();
+      }
       select(lease);
     }
     if (recentReady) {
@@ -775,6 +850,7 @@ export function NativeToolsApp({
     }
   }
   function close() {
+    clearBoard();
     chosen.current = null;
     generation.current++;
     select(null);
@@ -799,6 +875,35 @@ export function NativeToolsApp({
   }, [pendingTool]);
   const tool = nativeTool(selected?.id);
   if (!current()) return null;
+  if (tool?.id === "board" && boardNavigation) {
+    const active = () =>
+      current() && chosen.current === selected && generation.current === selected.epoch;
+    return (
+      <View
+        style={{ marginHorizontal: width >= 640 ? -32 : -20, marginTop: -12, paddingBottom: 24 }}
+      >
+        <NativeToolPageHeader
+          label={tool.label}
+          colors={nativeToolColors(tool.turn, light).icon}
+          Icon={nativeToolIcons.board}
+          close={() => {
+            if (active()) boardLease.current?.leave();
+          }}
+        />
+        <View style={{ paddingTop: 8, paddingHorizontal: 16 }}>
+          <NativeWhiteboard
+            uid={uid}
+            tone={nativeToolColors(tool.dialogTurn ?? tool.turn, light)}
+            current={active}
+            exitGuard={exitGuard}
+            onDrawing={(drawing) => {
+              if (active()) onBoardDrawing?.(drawing);
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
   return (
     <>
       <ToolsCatalogView
