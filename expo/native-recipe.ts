@@ -9,17 +9,15 @@ export type LocalRecipe = {
   method: string;
 };
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const control = (v: string, block = false) =>
+  Array.from(v).some((char) => {
+    const code = char.charCodeAt(0);
+    return (code < 32 && !(block && (code === 9 || code === 10))) || (code >= 127 && code <= 159);
+  });
 const cleanLine = (v: unknown, length: number): v is string =>
-  typeof v === "string" &&
-  !!v &&
-  v.trim() === v &&
-  v.length <= length &&
-  !/[\x00-\x1f\x7f-\x9f]/.test(v);
+  typeof v === "string" && !!v && v.trim() === v && v.length <= length && !control(v);
 const cleanBlock = (v: unknown, length: number): v is string =>
-  typeof v === "string" &&
-  v.trim() === v &&
-  v.length <= length &&
-  !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(v);
+  typeof v === "string" && v.trim() === v && v.length <= length && !control(v, true);
 export function validRecipes(rows: unknown): rows is LocalRecipe[] {
   if (!Array.isArray(rows) || rows.length > 15) return false;
   try {
