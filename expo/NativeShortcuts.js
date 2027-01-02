@@ -24,7 +24,7 @@ const field = {
   paddingHorizontal: 14,
   paddingVertical: 10,
 };
-const empty = () => ({ title: "", tag: "capture", text: "", source: null, token: {} });
+const empty = () => ({ title: "", tag: "today", text: "", source: null, token: {} });
 const same = (a, b) =>
   a &&
   b &&
