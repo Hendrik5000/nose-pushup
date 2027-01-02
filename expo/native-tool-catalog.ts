@@ -8,6 +8,7 @@ export type NativeToolEntry = {
   description: string;
   words: string;
   turn: number;
+  dialogTurn: number;
   status: NativeToolAvailability;
 };
 const availability: Readonly<Record<string, NativeToolAvailability>> = {
@@ -38,6 +39,15 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   capsule: "partial",
 };
 
+// Match Web tools.css data-area for actual dialogs; keep the catalogue group hue.
+const smallDialogTurns: Readonly<Record<string, number>> = {
+  training: 0,
+  health: -70,
+  school: 60,
+  daily: 130,
+  play: 90,
+};
+
 export const nativeToolGroups = TOOL_GROUPS.map(({ id, label, turn, tools }) => ({
   id,
   label,
@@ -53,6 +63,7 @@ export const nativeToolGroups = TOOL_GROUPS.map(({ id, label, turn, tools }) => 
       description: small?.hint ?? workspace?.description ?? studio![1],
       words: small?.words ?? "",
       turn,
+      dialogTurn: small ? (smallDialogTurns[small.area] ?? 0) : turn,
       status: Object.hasOwn(availability, key) ? availability[key] : "unavailable",
     };
   }),

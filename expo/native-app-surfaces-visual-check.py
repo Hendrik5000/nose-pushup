@@ -34,6 +34,7 @@ def evidence():
         "draftToolFixture": helper.DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
         "worldFixture": helper.WORLD_FIXTURE, "worldSelectionVerified": True,
         "sleepFixture": helper.SLEEP_FIXTURE, "sleepComparisonVerified": True,
+        "bodyFixture": helper.BODY_FIXTURE, "bodyDraftVerified": True,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
@@ -53,6 +54,7 @@ class SurfaceGuards(unittest.TestCase):
             ("draftToolFixture", None), ("draftControlsVerified", False),
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
             ("sleepFixture", None), ("sleepComparisonVerified", False),
+            ("bodyFixture", None), ("bodyDraftVerified", False),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -66,6 +68,7 @@ class SurfaceGuards(unittest.TestCase):
             ("draftToolFixture", "wrong"), ("draftControlsVerified", False),
             ("worldFixture", "wrong"), ("worldSelectionVerified", False),
             ("sleepFixture", "wrong"), ("sleepComparisonVerified", False),
+            ("bodyFixture", "wrong"), ("bodyDraftVerified", False),
             ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
@@ -213,6 +216,18 @@ class SurfaceGuards(unittest.TestCase):
         self.assertFalse(helper.sleep_comparison_verified([("50 % mehr Wiederholungen.",100,ET.Element("node"))]+rows[1:]))
         button.set("enabled","false")
         self.assertFalse(helper.sleep_comparison_verified(rows))
+
+    def test_body_draft_requires_exact_input_and_enabled_state(self):
+        field=ET.Element("node",{"class":"android.widget.EditText","enabled":"true","text":"cm"})
+        save=ET.Element("node",{"clickable":"true","enabled":"false"})
+        part=ET.Element("node",{"clickable":"true","enabled":"true","checked":"true"})
+        rows=[("Umfang",100,field),("Für heute merken",200,save),("Bauch",50,part)]
+        self.assertTrue(helper.body_draft(rows,False))
+        self.assertFalse(helper.body_draft(rows,True))
+        field.set("text","82");save.set("enabled","true")
+        self.assertTrue(helper.body_draft(rows,True))
+        self.assertFalse(helper.body_draft(rows,False))
+        self.assertFalse(helper.body_draft(rows+[("Umfang",101,ET.Element("node",field.attrib))],True))
 
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]

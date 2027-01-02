@@ -365,7 +365,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
       subscription?.remove();
     };
   }, []);
-  const tone = nativeToolColors(tool.turn, light),
+  const tone = nativeToolColors(tool.dialogTurn ?? tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
       tool.id === "image" ||

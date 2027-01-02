@@ -80,7 +80,7 @@ export function SleepFitResult({ summary, tone }) {
                 }}
               />
             </View>
-            <Text style={{ ...value, fontSize: 16, flexShrink: 1 }}>
+            <Text style={{ ...value, fontSize: 16, flexShrink: 0, width: "40%" }}>
               {side.reps} <Text style={note}>Wdh. am Tag</Text>
             </Text>
           </View>

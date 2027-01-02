@@ -171,8 +171,12 @@ export function SleepFitTool({ userId }: ToolProps) {
               {name} <small>{side.days} Trainingstage</small>
             </dt>
             <dd>
-              <i style={{ inlineSize: `${(side.reps / most) * 100}%` }} />
-              <strong>{side.reps}</strong> <small>Wdh. am Tag</small>
+              <span className="tool-compare-track" aria-hidden="true">
+                <i style={{ inlineSize: `${(side.reps / most) * 100}%` }} />
+              </span>
+              <span className="tool-compare-result">
+                <strong>{side.reps}</strong> <small>Wdh. am Tag</small>
+              </span>
             </dd>
           </div>
         ))}

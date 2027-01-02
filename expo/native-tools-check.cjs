@@ -983,6 +983,12 @@ async function run() {
       "world",
     ],
   );
+  assert.equal(catalog.nativeTool("sleepfit").dialogTurn, -70);
+  assert.equal(catalog.nativeTool("body").dialogTurn, -70);
+  assert.equal(catalog.nativeTool("sleepfit").turn, 0);
+  assert.equal(catalog.nativeTool("max").dialogTurn, 0);
+  assert.equal(catalog.nativeTool("world").dialogTurn, 90);
+  assert.equal(catalog.nativeTool("inbox").dialogTurn, 180);
   assert.equal(catalog.nativeTool("max").status, "partial");
   assert.equal(catalog.nativeTool("pdf").status, "unavailable");
   assert.equal(catalog.nativeTool("__proto__"), null);
@@ -1137,6 +1143,18 @@ async function run() {
           "100%",
         );
       }
+      reset();
+      const sleepModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool("sleepfit") });
+      const healthDialogTone = nativeToolColors(-70, mode);
+      assert(
+        nodes(
+          sleepModal,
+          (n) =>
+            n.type === "View" &&
+            n.props.style?.width === 46 &&
+            n.props.style?.backgroundColor === healthDialogTone.soft,
+        ).length === 1,
+      );
       reset();
       tool = render(PlatesPanel, { tone, uid: "synthetic", current: () => true });
       assert(text(tool).includes("1 × 20 kg"));

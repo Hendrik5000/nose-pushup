@@ -509,9 +509,19 @@ html:root:root body :is(.alo-tool, .alo-studio) .tool-number input {
     gap: 8px;
     margin: 0;
   }
-  & i {
-    flex: 0 1 auto;
+  & .tool-compare-track {
+    flex: 1 1 0;
     min-inline-size: 4px;
+  }
+  & .tool-compare-result {
+    flex: 0 0 40%;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  & i {
+    display: block;
+    min-inline-size: 4px;
+    max-inline-size: 100%;
     block-size: 22px;
     border-radius: 0 4px 4px 0;
     background: var(--tool);
