@@ -26,7 +26,16 @@ import Orbit from "lucide-react-native/icons/orbit";
 import Close from "lucide-react-native/icons/x";
 import Back from "lucide-react-native/icons/arrow-left";
 import { Universe } from "./Universe";
-import { DEFAULT_SPACES, parseSpaces, spaceAt, SPACE_IDS } from "./space-schedule";
+import {
+  DEFAULT_SPACES,
+  parseSpaces,
+  spaceAt,
+  SPACE_IDS,
+  spaceScheduleFromState,
+  spaceScheduleToState,
+} from "./space-schedule";
+import { NativeSpaceAccount } from "./NativeSpaceAccount";
+import { sameSpaceSchedule } from "./native-space-account";
 import skies from "./skies.json";
 const spaces = {
   own: ["Alltag", Home, "#c3ccd8", null, "", ["Training", "Health", "Nexus"]],
@@ -61,6 +70,7 @@ export function useControl(uid, account) {
     [panel, setPanel] = useState(null),
     [now, time] = useState(new Date());
   const writes = useRef(Promise.resolve());
+  const applyingSpace = useRef(false);
   const latest = useRef(defaults);
   const mounted = useRef(false);
   const current = () => mounted.current && account.owner === uid && account.current();
@@ -97,7 +107,7 @@ export function useControl(uid, account) {
     };
   }, [key]);
   function save(patch) {
-    if (!ready || !current()) return;
+    if (!ready || !current() || applyingSpace.current) return;
     const next = { ...latest.current, ...patch };
     latest.current = next;
     set(next);
@@ -109,6 +119,39 @@ export function useControl(uid, account) {
       .catch(() => {
         if (current()) Alert.alert("Einstellungen konnten nicht gespeichert werden.");
       });
+  }
+  function getSpaceSchedule() {
+    return ready && current() ? spaceScheduleFromState(latest.current.schedule) : null;
+  }
+  async function applySpaceSchedule(value, expected, scopeCurrent) {
+    const schedule = spaceScheduleToState(value);
+    const valid = () => ready && current() && scopeCurrent?.() === true;
+    if (
+      !schedule ||
+      applyingSpace.current ||
+      !valid() ||
+      !sameSpaceSchedule(getSpaceSchedule(), expected)
+    )
+      return false;
+    applyingSpace.current = true;
+    try {
+      await writes.current;
+      if (!valid() || !sameSpaceSchedule(getSpaceSchedule(), expected)) return false;
+      const next = { ...latest.current, schedule };
+      const payload = JSON.stringify(next);
+      await vault.setItemAsync(key, payload);
+      if (!valid()) return false;
+      const observed = await vault.getItemAsync(key);
+      if (!valid() || observed !== payload) return false;
+      latest.current = next;
+      set(next);
+      time(new Date());
+      return true;
+    } catch {
+      return false;
+    } finally {
+      applyingSpace.current = false;
+    }
   }
   const scheme = useColorScheme();
   const light = prefs.mode === "light" || (prefs.mode === "system" && scheme === "light");
@@ -122,6 +165,9 @@ export function useControl(uid, account) {
     show,
     panel,
     save,
+    getSpaceSchedule,
+    applySpaceSchedule,
+    spaceAccountEpoch: account.epoch,
     ink: light ? "#16171a" : "#fafafa",
     bg: light ? "#fff" : "#17181b",
     sub: light ? "#585a60" : "#bbbdc4",
@@ -431,9 +477,10 @@ export function Control({ control: c, uid, level, go, dm, voice, restore, end })
                 </Text>
                 <Spaces control={c} timesPanel="Werkzeuge/Spaces/Zeiten" />
                 <Text style={{ color: c.sub }}>
-                  Änderungen gelten für dein lokales Android-Dashboard. Web-Synchronisierung ist
-                  hier noch nicht verfügbar.
+                  Keine automatische Web-Synchronisierung. Der Kontoabgleich erfolgt nur nach deiner
+                  Auswahl.
                 </Text>
+                <NativeSpaceAccount control={c} uid={uid} />
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
