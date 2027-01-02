@@ -14,6 +14,8 @@ apk = build / "outputs/apk/release/app-release.apk"
 aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.0.0/aapt"
 manifest = subprocess.check_output([str(aapt), "dump", "xmltree", str(apk), "AndroidManifest.xml"], text=True)
 permissions = subprocess.check_output([str(aapt), "dump", "permissions", str(apk)], text=True)
+for required in ("android.permission.POST_NOTIFICATIONS", "android.permission.POST_PROMOTED_NOTIFICATIONS"):
+    assert ("uses-permission: name='" + required + "'") in permissions, "Missing existing Live Update permission"
 verify_reminder = runpy.run_path(str(root / "verify-device-reminder-manifest.py"))["check_device_reminder_manifest"]
 verify_reminder(manifest, permissions)
 verify_shortcuts = runpy.run_path(str(root / "verify-launcher-shortcuts.py"))["verify_launcher_shortcuts"]
@@ -42,8 +44,8 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
             for word in ("neonhain", "city-drive"):
                 assert word not in file.lower() and word.encode() not in data and word.encode("utf-16le") not in data, file
             if file.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare", b"aloimageworkshop", b"armimage", b"disarmimage", b"pickimage", b"exportimage", b"exportcropimage", b"alo_image_workshop_native_picker_v1"] if x in data)
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getliveupdatestatus", b"openliveupdatesettings", b"canpostpromotednotifications", b"haspromotablecharacteristics", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare", b"aloimageworkshop", b"armimage", b"disarmimage", b"pickimage", b"exportimage", b"exportcropimage", b"alo_image_workshop_native_picker_v1"] if x in data)
                 spotlight_copy_found |= b"copyresult" in data
-        assert len(found) == 25, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
+        assert len(found) == 29, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
         assert spotlight_copy_found, "Native Spotlight clipboard method missing"
         print(path.name, "verified")

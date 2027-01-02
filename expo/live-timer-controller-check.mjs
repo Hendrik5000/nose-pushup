@@ -96,6 +96,28 @@ test.revoke();
 assert.equal(await test.c.update(25_000), "stale");
 await test.c.dispose();
 assert.equal(test.calls.at(-1)[0], "cancel");
+let dismissedPosts = [],
+  dismissedCancels = [];
+test = setup({
+  bridge: {
+    showCountdown: async (id, deadline) => {
+      dismissedPosts.push([id, deadline]);
+      return dismissedPosts.length === 2 ? "dismissed" : "posted";
+    },
+    cancelCountdown: async (id) => {
+      dismissedCancels.push(id);
+      return true;
+    },
+  },
+});
+assert.equal(await test.c.start(20_000), "posted");
+assert.equal(await test.c.update(25_000), "dismissed");
+assert.equal(await test.c.update(30_000), "inactive");
+assert.equal(dismissedPosts.length, 2);
+assert.equal(dismissedCancels[0], dismissedPosts[0][0]);
+assert.equal(await test.c.start(30_000), "posted");
+assert.notEqual(dismissedPosts[0][0], dismissedPosts[2][0]);
+await test.c.dispose();
 console.log(
   "Live timer consent, unchanged deadline, updates, denied/expiry, stale permission/receipt and cleanup passed",
 );

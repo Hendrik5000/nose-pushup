@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { NativeModules, PermissionsAndroid, Platform } from "react-native";
+import { AppState, NativeModules, PermissionsAndroid, Platform } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Text, View, Pressable } from "./Theme";
 import { createLiveTimerController } from "./live-timer-controller";
+import { normalizeLiveUpdateStatus, liveUpdateMessages } from "./live-update-status";
 
 const messages = {
   posted:
@@ -13,6 +14,8 @@ const messages = {
   failed: "Live-Timer konnte nicht gestartet werden.",
   busy: "Ein anderer Live-Timer läuft noch.",
   invalid: "Der Timer ist ungültig.",
+  dismissed:
+    "Der Timer wurde von Android ausgeblendet. Er wird nicht automatisch erneut angezeigt.",
 };
 
 export function NativeLiveRestTimer({ deadline }) {
@@ -23,6 +26,7 @@ export function NativeLiveRestTimer({ deadline }) {
   latest.current = deadline;
   const [status, set] = useState("");
   const [busy, wait] = useState(false);
+  const [promotion, setPromotion] = useState(null);
   const [controller] = useState(() =>
     createLiveTimerController({
       bridge: available ? NativeModules.AloLiveTimer : null,
@@ -50,15 +54,45 @@ export function NativeLiveRestTimer({ deadline }) {
       if (alive.current && !["inactive", "stale"].includes(result)) set(result);
     });
   }, [controller, deadline]);
+  useEffect(() => {
+    if (status !== "posted") {
+      setPromotion(null);
+      return;
+    }
+    let current = true;
+    async function read() {
+      let result = "unsupported";
+      try {
+        if (NativeModules.AloLiveTimer?.getLiveUpdateStatus)
+          result = normalizeLiveUpdateStatus(
+            await NativeModules.AloLiveTimer.getLiveUpdateStatus(),
+          );
+      } catch {
+        result = "failed";
+      }
+      if (current && alive.current) setPromotion(result);
+    }
+    const timer = setTimeout(read, 800);
+    const sub = AppState?.addEventListener?.("change", (state) => {
+      if (state === "active") void read();
+    });
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      sub?.remove();
+    };
+  }, [status, deadline]);
   if (!available) return null;
   async function handle() {
     if (busy) return;
-    if (status === "posted") {
+    if (status === "posted" && promotion !== "not-posted") {
       await controller.stop();
       if (alive.current) set("");
       return;
     }
     wait(true);
+    if (status === "posted") await controller.stop();
+    if (!alive.current) return;
     let result = await controller.start(latest.current);
     if (result === "posted" && alive.current) result = await controller.update(latest.current);
     if (alive.current) {
@@ -71,7 +105,11 @@ export function NativeLiveRestTimer({ deadline }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          status === "posted" ? "Live-Timer ausblenden" : "Timer auf Sperrbildschirm anzeigen"
+          status === "posted"
+            ? promotion === "not-posted"
+              ? "Timer erneut anzeigen"
+              : "Live-Timer ausblenden"
+            : "Timer auf Sperrbildschirm anzeigen"
         }
         disabled={busy}
         onPress={handle}
@@ -87,10 +125,20 @@ export function NativeLiveRestTimer({ deadline }) {
           {busy
             ? "Wird eingerichtet …"
             : status === "posted"
-              ? "Live-Timer ausblenden"
+              ? promotion === "not-posted"
+                ? "Timer erneut anzeigen"
+                : "Live-Timer ausblenden"
               : "Timer auf Sperrbildschirm anzeigen"}
         </Text>
       </Pressable>
+      {status === "posted" && promotion && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: "#bbb", fontSize: 12, lineHeight: 17 }}
+        >
+          {liveUpdateMessages[promotion]}
+        </Text>
+      )}
       {!!messages[status] && (
         <Text
           accessibilityLiveRegion="polite"

@@ -70,6 +70,55 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
         } catch (_: Exception) { promise.resolve(false) }
     }
 
+    /** Only this app's fixed running rest notification, never notification content. */
+    private fun timerNotification() =
+        manager.activeNotifications.firstOrNull {
+            it.id == notificationId && it.tag == null && it.packageName == context.packageName
+        }?.notification
+
+    /** A real system result, not a guarantee of placement on an OEM surface. */
+    @ReactMethod
+    @Synchronized
+    fun getLiveUpdateStatus(promise: Promise) {
+        try {
+            if (!available() || Build.VERSION.SDK_INT < 36) { promise.resolve("unsupported"); return }
+            if (!allowed()) { promise.resolve("notifications-off"); return }
+            if (!manager.canPostPromotedNotifications()) { promise.resolve("promotion-off"); return }
+            val channel = manager.getNotificationChannel(channelId)
+            if (channel != null && channel.importance <= NotificationManager.IMPORTANCE_MIN) {
+                promise.resolve("channel-min"); return
+            }
+            if (activeToken == null || activeDeadline <= System.currentTimeMillis()) {
+                promise.resolve("ready"); return
+            }
+            val notification = timerNotification()
+            promise.resolve(when {
+                notification == null -> "not-posted"
+                (notification.flags and Notification.FLAG_PROMOTED_ONGOING) != 0 -> "promoted"
+                !notification.hasPromotableCharacteristics() -> "ineligible"
+                else -> "standard"
+            })
+        } catch (_: Exception) { promise.resolve("failed") }
+    }
+
+    /** Explicit settings tap only; the fixed own-package screen, if the device provides it. */
+    @ReactMethod
+    fun openLiveUpdateSettings(promise: Promise) {
+        try {
+            if (!available() || Build.VERSION.SDK_INT < 36 || !allowed() ||
+                manager.canPostPromotedNotifications() ||
+                context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+                promise.resolve(false); return
+            }
+            val promotionIntent = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(promotionIntent)
+            promise.resolve(true)
+        } catch (_: Exception) { promise.resolve(false) }
+    }
+
     @ReactMethod
     fun getDeviceReminderStatus(promise: Promise) {
         promise.resolve(DeviceReminder.status(context))
@@ -104,6 +153,13 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
                 promise.resolve("busy"); return
             }
             if (!allowed()) { promise.resolve("denied"); return }
+            // An update must not re-post a notification removed by the user or system.
+            if (activeToken == token && activeDeadline > System.currentTimeMillis() &&
+                timerNotification() == null) {
+                activeToken = null
+                activeDeadline = 0
+                promise.resolve("dismissed"); return
+            }
             val channel = NotificationChannel(channelId, "Alo Live-Timer", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Auf Wunsch sichtbare laufende Alo-Trainingspausen"
                 setShowBadge(false)
