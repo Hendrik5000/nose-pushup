@@ -3,9 +3,11 @@ import hashlib
 import json
 import re
 import time
+import struct
+import zlib
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep", "tools-body")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep", "tools-body", "tools-board")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
@@ -13,6 +15,7 @@ DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved"
 WORLD_FIXTURE = "character-source-world-strength"
 SLEEP_FIXTURE = "scoped-6-training-days-50-percent"
 BODY_FIXTURE = "body-82cm-unsaved"
+BOARD_FIXTURE = "board-blue-stroke-unsaved"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -437,6 +440,84 @@ def body_draft(visible, entered):
     return native_control_state(visible, "Bauch", True, True)
 
 
+def board_canvas(visible):
+    nodes = {id(node): node for label, _, node in visible if label == "Skizze"}
+    if len(nodes) != 1:
+        return None
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", next(iter(nodes.values())).attrib.get("bounds", ""))
+    if not match:
+        return None
+    left, top, right, bottom = map(int, match.groups())
+    if not (0 <= left < right <= 780 and 0 <= top < bottom <= 1600):
+        return None
+    if abs((right-left)/(bottom-top)-1.5) > 0.06:
+        return None
+    return left, top, right, bottom
+
+
+def blue_pixels(data, bounds):
+    # Android screencap produces non-interlaced RGB/RGBA 8-bit PNG. Decode it
+    # directly, fail closed for other encodings, and count only within canvas.
+    if len(data) > 8_000_000 or data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError("Unexpected board screenshot")
+    off, payload, shape = 8, [], None
+    while off + 12 <= len(data):
+        size = struct.unpack_from(">I",data,off)[0]
+        if off+12+size > len(data):
+            raise RuntimeError("Invalid board PNG chunk")
+        kind = data[off+4:off+8]
+        body = data[off+8:off+8+size]
+        if kind == b"IHDR":
+            if size != 13 or shape is not None:
+                raise RuntimeError("Invalid board PNG header")
+            shape = struct.unpack(">IIBBBBB",body)
+        elif kind == b"IDAT":
+            payload.append(body)
+        elif kind == b"IEND":
+            break
+        off += size+12
+    if shape is None or shape[:2] != (780,1600) or shape[2] != 8 or shape[3] not in (2,6) or shape[4:] != (0,0,0):
+        raise RuntimeError("Unsupported board PNG encoding")
+    width,height=shape[:2]
+    stride = 3 if shape[3] == 2 else 4
+    row_size=width*stride
+    limit=height*(row_size+1)
+    dec=zlib.decompressobj()
+    raw=dec.decompress(b"".join(payload),limit+1)
+    if len(raw)!=limit or not dec.eof or dec.unconsumed_tail:
+        raise RuntimeError("Invalid board PNG pixels")
+    before=bytearray(row_size)
+    n=0
+    left,top,right,bottom=bounds
+    if not (0<=left<right<=width and 0<=top<bottom<=height):
+        raise RuntimeError("Invalid board region")
+    for y in range(bottom):
+        pos=y*(row_size+1)
+        mode=raw[pos]
+        line=bytearray(raw[pos+1:pos+1+row_size])
+        if mode not in range(5): raise RuntimeError("Unsupported PNG filter")
+        if mode:
+            for i in range(row_size):
+                a=line[i-stride] if i>=stride else 0
+                b=before[i]
+                c=before[i-stride] if i>=stride else 0
+                if mode==1: f=a
+                elif mode==2: f=b
+                elif mode==3: f=(a+b)//2
+                else:
+                    t=a+b-c
+                    pa,pb,pc=abs(t-a),abs(t-b),abs(t-c)
+                    f=a if pa<=pb and pa<=pc else b if pb<=pc else c
+                line[i]=(line[i]+f)&255
+        if y>=top:
+            for i in range(left*stride,right*stride,stride):
+                r,g,b=line[i:i+3]
+                if abs(r-124)<=6 and abs(g-199)<=6 and abs(b-255)<=6:
+                    n+=1
+        before=line
+    return n
+
+
 def open_draft_tool(visual, news, tool, required, query=None):
     # Previous tool is an actual modal. Close it and use the exact search
     # control again; never save anything or launch a provider.
@@ -643,6 +724,26 @@ def capture_surfaces(visual, shots, news, permit):
         # No save: close/re-open and prove the empty draft stayed unsaved.
         open_draft_tool(visual, news, "Körpermaße", body_labels, query="Umfang")
         wait_draft(visual, news, lambda v: body_draft(v, False))
+        # No board persistence: require actual touch ink, then undo and reopen.
+        board_labels = ("Werkzeug schließen", "Whiteboard", "Skizze", "Blau", "Letzten Strich zurücknehmen")
+        open_draft_tool(visual, news, "Whiteboard", board_labels)
+        wait_draft(visual, news, lambda v: board_canvas(v) is not None and native_control_state(v, "Letzten Strich zurücknehmen", False))
+        area = board_canvas(news.app_visible(visual, visual.ui_xml()))
+        visual.insist(blue_pixels(visual.adb("exec-out", "screencap", "-p"), area) == 0, "Board must initially be empty")
+        news.tap_app_label(visual, "Blau")
+        left, top, right, bottom = area
+        x1,y1=left+(right-left)//5,top+(bottom-top)//4
+        x2,y2=left+4*(right-left)//5,top+3*(bottom-top)//4
+        visual.shell("input", "swipe", str(x1), str(y1), str(x2), str(y2), "450")
+        wait_draft(visual, news, lambda v: board_canvas(v) == area and native_control_state(v, "Letzten Strich zurücknehmen", True))
+        shot("tools-board", board_labels)
+        visual.insist(blue_pixels((shots / "native-surfaces-tools-board.png").read_bytes(), area) > 50,
+                      "Actual native blue board pixels not observed")
+        news.tap_app_label(visual, "Letzten Strich zurücknehmen")
+        wait_draft(visual, news, lambda v: board_canvas(v) == area and native_control_state(v, "Letzten Strich zurücknehmen", False))
+        visual.insist(blue_pixels(visual.adb("exec-out", "screencap", "-p"), area)==0, "Undo did not remove the stroke")
+        open_draft_tool(visual, news, "Whiteboard", board_labels)
+        wait_draft(visual, news, lambda v: board_canvas(v) is not None and native_control_state(v, "Letzten Strich zurücknehmen", False))
         news.tap_app_label(visual, "Werkzeug schließen")
 
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
@@ -662,6 +763,7 @@ def capture_surfaces(visual, shots, news, permit):
         "worldFixture": WORLD_FIXTURE, "worldSelectionVerified": True, "nativeDateDialogVerified": True,
         "sleepFixture": SLEEP_FIXTURE, "sleepComparisonVerified": True,
         "bodyFixture": BODY_FIXTURE, "bodyDraftVerified": True,
+        "boardFixture": BOARD_FIXTURE, "boardStrokeVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -684,6 +786,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("worldFixture") == WORLD_FIXTURE and p.get("worldSelectionVerified") is True
                 and p.get("sleepFixture") == SLEEP_FIXTURE and p.get("sleepComparisonVerified") is True
                 and p.get("bodyFixture") == BODY_FIXTURE and p.get("bodyDraftVerified") is True
+                and p.get("boardFixture") == BOARD_FIXTURE and p.get("boardStrokeVerified") is True
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -707,6 +810,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
-        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "sleepFixture": SLEEP_FIXTURE, "bodyFixture": BODY_FIXTURE, "parityClaim": False,
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, actual pixels measured and undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "sleepFixture": SLEEP_FIXTURE, "bodyFixture": BODY_FIXTURE, "boardFixture": BOARD_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

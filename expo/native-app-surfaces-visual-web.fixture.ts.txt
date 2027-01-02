@@ -14,7 +14,8 @@ const DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved";
 const WORLD_FIXTURE = "character-source-world-strength";
 const SLEEP_FIXTURE = "scoped-6-training-days-50-percent";
 const BODY_FIXTURE = "body-82cm-unsaved";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard"];
+const BOARD_FIXTURE = "board-blue-stroke-unsaved";
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -36,7 +37,7 @@ test.use({
 test("capture Library, Nexus inbox, Settings and Exercises via actual read-only navigation", async ({
   member: page,
 }) => {
-  test.setTimeout(230_000); // Draft, World, sleep and body form interactions.
+  test.setTimeout(250_000); // Draft, World, sleep and body form interactions.
   const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
   if (!root) throw new Error("Opt-in screenshot directory missing");
   const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
@@ -57,6 +58,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.sleepComparisonVerified).toBe(true);
   expect(native.bodyFixture).toBe(BODY_FIXTURE);
   expect(native.bodyDraftVerified).toBe(true);
+  expect(native.boardFixture).toBe(BOARD_FIXTURE);
+  expect(native.boardStrokeVerified).toBe(true);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);
@@ -382,6 +385,45 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await expect(body).not.toBeVisible();
   expect(await bodyStorage()).toBe(bodyBefore);
 
+  await toolSearch.fill("Whiteboard");
+  await page.getByRole("button",{name:"Whiteboard öffnen",exact:true}).click();
+  const board = page.locator('section[data-tool="board"]');
+  const canvas = board.getByLabel("Skizze",{exact:true});
+  const blue = board.getByRole("button",{name:"Blau",exact:true});
+  const undo = board.getByRole("button",{name:"Letzten Strich zurücknehmen",exact:true});
+  await expect(canvas).toBeVisible();
+  await expect(undo).toBeDisabled();
+  const inkCount = () => canvas.evaluate((el:HTMLCanvasElement) => {
+    const data=el.getContext("2d")!.getImageData(0,0,el.width,el.height).data;
+    let n=0;
+    for(let i=0;i<data.length;i+=4) if(Math.abs(data[i]-124)<=6&&Math.abs(data[i+1]-199)<=6&&Math.abs(data[i+2]-255)<=6&&data[i+3]>200)n++;
+    return n;
+  });
+  expect(await inkCount()).toBe(0);
+  await blue.click();
+  await expect(blue).toHaveAttribute("aria-pressed","true");
+  const rect=await canvas.boundingBox();
+  if(!rect)throw Error("Whiteboard canvas bounds missing");
+  await page.mouse.move(rect.x+rect.width/5,rect.y+rect.height/4);
+  await page.mouse.down();
+  await page.mouse.move(rect.x+rect.width*4/5,rect.y+rect.height*3/4,{steps:18});
+  await page.mouse.up();
+  await expect(undo).toBeEnabled();
+  expect(await inkCount()).toBeGreaterThan(50);
+  await shot("tools-board");
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  expect(await inkCount()).toBe(0);
+  await page.getByRole("button",{name:"Zurück zu den Werkzeugen",exact:true}).click();
+  await expect(board).not.toBeVisible();
+  await toolSearch.fill("Whiteboard");
+  await page.getByRole("button",{name:"Whiteboard öffnen",exact:true}).click();
+  await expect(canvas).toBeVisible();
+  await expect(undo).toBeDisabled();
+  expect(await inkCount()).toBe(0);
+  await page.getByRole("button",{name:"Zurück zu den Werkzeugen",exact:true}).click();
+  await expect(board).not.toBeVisible();
+
   expect(providerRequests).toBe(0);
   expect(accountReadSnapshot()).toBe(initialAccountData);
   writeFileSync(join(root, "web-surfaces-actions.json"), JSON.stringify({
@@ -394,5 +436,6 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     worldFixture: WORLD_FIXTURE, worldSelectionVerified: true,
     sleepFixture: SLEEP_FIXTURE, sleepComparisonVerified: true,
     bodyFixture: BODY_FIXTURE, bodyDraftVerified: true,
+    boardFixture: BOARD_FIXTURE, boardStrokeVerified: true,
   }, null, 2) + "\n");
 });

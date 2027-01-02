@@ -5,6 +5,8 @@ import importlib.util
 import io
 import pathlib
 import types
+import struct
+import zlib
 import unittest
 from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
@@ -35,6 +37,7 @@ def evidence():
         "worldFixture": helper.WORLD_FIXTURE, "worldSelectionVerified": True,
         "sleepFixture": helper.SLEEP_FIXTURE, "sleepComparisonVerified": True,
         "bodyFixture": helper.BODY_FIXTURE, "bodyDraftVerified": True,
+        "boardFixture": helper.BOARD_FIXTURE, "boardStrokeVerified": True,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
@@ -55,6 +58,7 @@ class SurfaceGuards(unittest.TestCase):
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
             ("sleepFixture", None), ("sleepComparisonVerified", False),
             ("bodyFixture", None), ("bodyDraftVerified", False),
+            ("boardFixture", None), ("boardStrokeVerified", False),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -69,6 +73,7 @@ class SurfaceGuards(unittest.TestCase):
             ("worldFixture", "wrong"), ("worldSelectionVerified", False),
             ("sleepFixture", "wrong"), ("sleepComparisonVerified", False),
             ("bodyFixture", "wrong"), ("bodyDraftVerified", False),
+            ("boardFixture", "wrong"), ("boardStrokeVerified", False),
             ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
@@ -86,6 +91,25 @@ class SurfaceGuards(unittest.TestCase):
         with patch.object(visual, "shell", side_effect=["", "ERROR: could not get idle state."]*3), patch.object(visual, "adb") as adb, patch.object(visual.time, "sleep"):
             with self.assertRaises(ET.ParseError): visual.ui_xml()
             adb.assert_not_called()
+
+    def test_board_shape_and_blue_pixel_guards(self):
+        canvas=ET.Element("node",{"bounds":"[20,200][740,680]"})
+        rows=[("Skizze",440,canvas)]
+        self.assertEqual(helper.board_canvas(rows),(20,200,740,680))
+        self.assertIsNone(helper.board_canvas(rows+[("Skizze",440,ET.Element("node",canvas.attrib))]))
+        self.assertIsNone(helper.board_canvas([("Skizze",440,ET.Element("node",{"bounds":"[20,200][740,700]"}))]))
+        def chunk(name,data): return struct.pack(">I",len(data))+name+data+struct.pack(">I",zlib.crc32(name+data))
+        def png(with_ink):
+            frame=[]
+            for y in range(1600):
+                r=bytearray(b"\x12\x12\x12"*780)
+                if with_ink and 300<=y<310: r[200*3:210*3]=bytes([124,199,255])*10
+                frame.append(b"\0"+r)
+            return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",780,1600,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(frame)))+chunk(b"IEND",b"")
+        self.assertEqual(helper.blue_pixels(png(False),(20,200,740,680)),0)
+        self.assertEqual(helper.blue_pixels(png(True),(20,200,740,680)),100)
+        self.assertEqual(helper.blue_pixels(png(True),(20,200,120,680)),0)
+        with self.assertRaises(RuntimeError): helper.blue_pixels(b"nope",(20,200,740,680))
 
     def test_same_run_required(self):
         proof = {"package": visual.APP_ID, "actualEmulator": visual.SERIAL, "offline": True,
