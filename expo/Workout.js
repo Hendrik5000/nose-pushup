@@ -105,7 +105,13 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
   const hold = exercise.unit === "seconds";
   const available = countingMode(exercise);
   const sensor = available === "motion_vertical" || available === "combo";
-  const [choice, choose] = useState(sensor ? "manual" : available);
+  const [choice, choose] = useState(
+    initialPlan?.mode === "manual" || initialPlan?.mode === available
+      ? initialPlan.mode
+      : sensor
+        ? "manual"
+        : available,
+  );
   const automaticLabel = {
     timer: "Stoppuhr",
     touch: "Nase",

@@ -38,7 +38,6 @@ import { StreakFreezeCard } from "@/components/StreakFreezeCard";
 import { liveStreak, STREAK_COLUMNS, type StreakColumns } from "@/lib/training-streak";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WeeklyReview } from "@/components/WeeklyReview";
-import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { DailyBriefingCard } from "@/components/DailyBriefingCard";
 import { QuickActionsBar } from "@/components/QuickActionsBar";
@@ -77,7 +76,6 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { TodayPlan, type CountingMode } from "@/components/training/TodayPlan";
-import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { SocialArea } from "@/components/social/SocialArea";
 
@@ -207,7 +205,9 @@ export function TrainingDashboard({ user }: { user: User }) {
         ({ data: prof, error: profileError } = created);
       }
       const raw = prof as unknown as
-        | (Omit<Profile, "personal_bests"> & { personal_bests: Record<string, number> | null })
+        | (Omit<Profile, "personal_bests"> & {
+            personal_bests: Record<string, number> | null;
+          })
         | null;
       const day: TrainingDay = {
         exercises: ex as ExerciseMeta[] | null,
@@ -691,13 +691,7 @@ export function TrainingDashboard({ user }: { user: User }) {
   return (
     <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-3 pt-4 pb-24 sm:px-5 sm:pt-6">
       <AppPageHeader title="Training" subtitle="Dein Tag und dein Gym" />
-      <div className="grid fit-layout min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
-        <HomeAppMenuSidebar
-          ariaLabel="Training"
-          className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:sticky lg:top-6"
-        >
-          <TrainingActionsSidebar activePage="training" />
-        </HomeAppMenuSidebar>
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0">
           <div className="sport-only sport-dashboard-welcome">
             <div>
@@ -749,8 +743,10 @@ export function TrainingDashboard({ user }: { user: User }) {
               )}
             </details>
           </TodayPlan>
+        </div>
+        <div className="min-w-0">
           <SportSectionLabel number="02">Finde deinen Fokus</SportSectionLabel>
-          <nav className="sport-only sport-shortcuts" aria-label="Trainingsbereiche">
+          <nav className="sport-shortcuts training-focus-shortcuts" aria-label="Trainingsbereiche">
             <Link to="/exercises" className="sport-shortcut">
               <Dumbbell aria-hidden="true" />
               <span>
@@ -779,6 +775,13 @@ export function TrainingDashboard({ user }: { user: User }) {
                 <ArrowUpRight aria-hidden="true" />
               </span>
             </Link>
+            <Link to="/coach" className="sport-shortcut">
+              <Zap aria-hidden="true" />
+              <span>
+                Coach
+                <ArrowUpRight aria-hidden="true" />
+              </span>
+            </Link>
           </nav>
 
           <details
@@ -794,8 +797,8 @@ export function TrainingDashboard({ user }: { user: User }) {
             ) : (
               <div className="space-y-2 px-2 pb-3 text-sm text-muted-foreground">
                 <p>
-                  Für gemeinsames Training braucht ihr beide ein eigenes Alo-Konto. Solo geht auch
-                  als Gast.
+                  Für gemeinsames Training braucht ihr beide ein eigenes Alo-Konto.{" "}
+                  {"Solo geht auch als Gast."}
                 </p>
                 <Link
                   to="/auth"

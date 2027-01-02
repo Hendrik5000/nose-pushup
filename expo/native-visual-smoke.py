@@ -16,7 +16,7 @@ from zipfile import ZipFile
 APP_ID = "app.lovable.nosypushup.emulator"
 SERIAL = "emulator-5554"
 PIXELS = (780, 1600)
-SCREENS = ("empty", "calculation", "training")
+SCREENS = ("empty", "calculation", "training", "training-overview")
 
 
 def insist(condition, reason):
@@ -460,7 +460,10 @@ def capture(root, shots):
         expect_training_results()
         screenshot(shots, "training")
         expect_label("Training öffnen", tap=True)
-        expect_label("Übungen")
+        expect_label("Heute trainieren")
+        expect_label("100 Wiederholungen bis zum Tagesziel")
+        expect_label("0 von 100 Liegestützen heute")
+        screenshot(shots, "training-overview")
     except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
         diagnostic_spotlight(shots)
         raise
@@ -472,6 +475,8 @@ def capture(root, shots):
         "logicalDisplay": [390, 800],
         "pixelDisplay": list(PIXELS),
         "observed": ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"],
+        "trainingOverviewFixture": "daily-goal100-done0-best20",
+        "trainingOverviewVerified": True,
         "parityClaim": False,
     }, indent=2) + "\n")
 
@@ -492,6 +497,9 @@ def compare(shots):
            and web.get("logicalViewport") == [390, 800] and web.get("parityClaim") is False
            and web.get("observed") == ["open Spotlight", "2+2 = 4", "Training local results"],
            "Missing verified web action evidence")
+    insist(native.get("trainingOverviewFixture") == web.get("trainingOverviewFixture") == "daily-goal100-done0-best20"
+           and native.get("trainingOverviewVerified") is True and web.get("trainingOverviewVerified") is True,
+           "Missing matching native and Web training overview evidence")
     (shots / "comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS),
         "logicalOuterViewport": [390, 800],

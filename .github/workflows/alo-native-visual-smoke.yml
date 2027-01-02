@@ -93,6 +93,7 @@ jobs:
       - name: Test visual-smoke guards without a device
         run: |
           set -euo pipefail
+          node expo/emulator-training-fixture-check.mjs
           python3 expo/native-visual-smoke-check.py
           python3 expo/native-news-visual-check.py
           python3 expo/native-mira-metric-visual-check.py
