@@ -31,7 +31,8 @@ def evidence():
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
-              "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600]}
+              "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
+              "profileEditorVerified": True, "workspaceTabsVerified": True}
     web = {**common, "logicalViewport": [390, 800], "pixelSize": [780, 1600]}
     return native, web, digests
 
@@ -41,7 +42,8 @@ class SurfaceGuards(unittest.TestCase):
         native, web, hashes = evidence()
         self.assertTrue(helper.valid_evidence(visual, native, web, HEAD, hashes, hashes))
         for key, invalid in (
-            ("offline", False), ("package", "production"), ("sourceHead", "b" * 40),
+            ("offline", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
+            ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
             ("observed", ["open App Library"]), ("sha256", {}), ("profileLookFixture", "legacy-local"), ("exerciseFixture", None),
@@ -115,6 +117,38 @@ class SurfaceGuards(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Settings search not observed"):
                 helper.scroll_settings_search(visual, ns)
         self.assertEqual(shell.call_count, 6)
+
+    def test_profile_hint_is_not_visible_saved_status(self):
+        toggle = ET.Element("node", {"clickable": "true", "enabled": "true"})
+        hint = [(helper.PROFILE_EDITOR + ", " + helper.PROFILE_BANNER_STATUS, 600, toggle)]
+        self.assertIs(helper.profile_editor_target(hint), toggle)
+        self.assertTrue(helper.profile_collapsed(hint))
+        self.assertFalse(helper.profile_status_visible(hint))
+        self.assertFalse(helper.profile_status_visible(hint + [(helper.PROFILE_BANNER_STATUS, 600, toggle)]))
+        status = ET.Element("node", {"clickable": "false"})
+        expanded = hint + [(helper.PROFILE_BANNER_STATUS, 700, status)]
+        self.assertTrue(helper.profile_status_visible(expanded))
+        self.assertFalse(helper.profile_collapsed(expanded))
+        self.assertFalse(helper.profile_collapsed(expanded + [(helper.PROFILE_BANNER_STATUS, 710, ET.Element("node"))]))
+        with self.assertRaisesRegex(RuntimeError, "Ambiguous"):
+            helper.profile_editor_target(hint + [(helper.PROFILE_EDITOR, 621, ET.Element("node", {"clickable": "true"}))])
+        self.assertIsNone(helper.profile_editor_target([(helper.PROFILE_EDITOR, 600, ET.Element("node", {"clickable": "true", "enabled": "false"}))]))
+
+    def test_workspace_tabs_need_unique_enabled_same_row_actual_selected(self):
+        def row(selected):
+            return [(label, 1300, ET.Element("node", {"clickable": "true", "enabled": "true",
+                      "selected": str(label == selected).lower()})) for label in helper.WORKSPACE_TABS]
+        tabs = row("Werkzeuge")
+        self.assertEqual(list(helper.workspace_tab_row(tabs, "Werkzeuge")), list(helper.WORKSPACE_TABS))
+        self.assertIsNone(helper.workspace_tab_row(tabs, "Marketplace"))
+        self.assertIsNotNone(helper.workspace_tab_row(row("Marketplace"), "Marketplace"))
+        self.assertIsNone(helper.workspace_tab_row(tabs[:2], "Werkzeuge"))
+        self.assertIsNone(helper.workspace_tab_row(tabs + [("Marketplace", 1300, ET.Element("node", {"clickable": "true"}))], "Werkzeuge"))
+        other_row = list(tabs)
+        other_row[1] = ("Apps", 300, other_row[1][2])
+        self.assertIsNone(helper.workspace_tab_row(other_row, "Werkzeuge"))
+        tabs[1][2].set("enabled", "false")
+        self.assertIsNone(helper.workspace_tab_row(tabs, "Werkzeuge"))
 
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]
