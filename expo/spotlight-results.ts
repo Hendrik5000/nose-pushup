@@ -43,8 +43,9 @@ export function spotlightAreaHits<T extends { id: string }>(
 
 type RouteAction = {
   tool?: string;
+  alarmTime?: string;
   id: string;
-  route: "Übungen" | "Programme" | "Nexus" | "Werkzeuge";
+  route: "Übungen" | "Programme" | "Nexus" | "Werkzeuge" | "Wecker";
   label: string;
   detail: string;
 };
@@ -73,6 +74,18 @@ const nexus: RouteAction = {
   detail: "Du wählst zuerst den Kontakt und sendest selbst.",
 };
 
+/** Recognizes only one explicit clock-time phrase. No inferred time or auto-scheduling. */
+export function spotlightAlarmTime(query: unknown): string | null {
+  const clean = spotlightMiraQuery(query);
+  if (!clean) return null;
+  const match = /^wecker(?: um)? ([0-9]{1,2}):([0-9]{2})(?: uhr)?$/i.exec(clean);
+  if (!match) return null;
+  const hour = Number(match[1]),
+    minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+}
+
 /** Explicit local navigation suggestions, restricted to available Native catalog routes.
  * No workout, chat, provider or content search is started by this resolver.
  */
@@ -84,8 +97,19 @@ export function spotlightRouteActions(
   if (!clean) return [];
   const text = clean.toLocaleLowerCase("de-DE");
   const training = trainingAction(clean, true);
+  const alarmTime = spotlightAlarmTime(clean);
   let proposed: RouteAction[] = [];
-  if (training)
+  if (alarmTime)
+    proposed = [
+      {
+        id: "prepare-alarm",
+        route: "Wecker",
+        alarmTime,
+        label: "Weckzeit " + alarmTime + " vorbereiten",
+        detail: "Öffnet nur einen Entwurf. Du entscheidest über das Speichern und die Android-Uhr.",
+      },
+    ];
+  else if (training)
     proposed = [
       {
         id: "tool-" + training.id,

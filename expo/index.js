@@ -23,6 +23,7 @@ import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
 import { NativeAlarm } from "./NativeAlarm";
+import { isValidAlarmTime } from "./alarm-time";
 import { Inbox } from "./Inbox";
 import { News } from "./News";
 import { NativeMiraSeasonHeader } from "./NativeMiraSeasonHeader";
@@ -640,6 +641,7 @@ function Shell({
     setSettingsQuery("");
   }
   const pendingTool = useRef(null);
+  const pendingAlarmTime = useRef(null);
   const pendingMuscleExercise = useRef(null);
   const go = (p, pathId) => {
     if (routeNow.current === "Werkzeuge" && boardNavigation.current) {
@@ -658,6 +660,7 @@ function Shell({
     )
       return;
     if (p === "Werkzeuge") pendingTool.current = typeof pathId === "string" ? pathId : null;
+    if (p === "Wecker") pendingAlarmTime.current = isValidAlarmTime(pathId) ? pathId : null;
     pendingMuscleExercise.current =
       p === "Übungen" && routeNow.current === "Werkzeuge"
         ? muscleExerciseIntent(pathId, spotlightAccount)
@@ -1687,6 +1690,7 @@ function Shell({
                         <NativeAlarm
                           key={uid + ":" + spotlightAccount.epoch}
                           uid={uid}
+                          initialTime={pendingAlarmTime.current}
                           account={spotlightAccount}
                         />
                       )}

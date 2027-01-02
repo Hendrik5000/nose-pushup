@@ -215,6 +215,24 @@ for (const light of [false, true]) {
   assert.deepEqual(calls, ["Übungen"]);
   button(next, "Trainingsprogramme ansehen").props.onPress();
   assert.deepEqual(calls, ["Übungen", "Programme"]);
+  // Actual Library hands off only an explicit alarm-time draft after a tap.
+  reset();
+  dock.query = "Wecker 6:45";
+  const alarmVisits = [];
+  const alarmHome = () =>
+    render(Library, {
+      dock,
+      go: (id, value) => alarmVisits.push([id, value]),
+      spotlightAccount: account,
+    });
+  button(alarmHome(), "Überall suchen").props.onPress();
+  const alarmModal = alarmHome();
+  const alarm = button(alarmModal, "Weckzeit 06:45 vorbereiten");
+  assert(alarm);
+  assert.deepEqual(alarmVisits, []);
+  alarm.props.onPress();
+  alarm.props.onPress();
+  assert.deepEqual(alarmVisits, [["Wecker", "06:45"]]);
 }
 console.log(
   "Native Spotlight actual JSX category, action, clear, stale account and modal leases passed.",

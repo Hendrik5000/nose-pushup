@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   SPOTLIGHT_AREAS,
   spotlightAreaHits,
+  spotlightAlarmTime,
   spotlightRouteActions,
 } from "../expo/spotlight-results.ts";
 import { spotlightAnswer } from "../expo/spotlight-answer.ts";
@@ -87,10 +88,36 @@ test("training intents expose real selection routes, never start or save a worko
   assert.deepEqual(spotlightRouteActions("Werkzeuge öffnen", ["Mira"]), []);
 });
 
+test("alarm phrases create a bounded native draft action, never an alarm write", () => {
+  for (const [query, expected] of [
+    ["Wecker 6:45", "06:45"],
+    ["Wecker um 23:59 Uhr", "23:59"],
+    ["Wecker 00:00", "00:00"],
+  ]) {
+    assert.equal(spotlightAlarmTime(query), expected);
+    const [action] = spotlightRouteActions(query, availableRoutes);
+    assert.equal(action.route, "Wecker");
+    assert.equal(action.alarmTime, expected);
+    assert.equal(action.tool, undefined);
+    assert(action.detail.includes("Entwurf"));
+    assert.deepEqual(spotlightRouteActions(query, ["Mira"]), []);
+  }
+  for (const query of [
+    "Wecker",
+    "Wecker 24:00",
+    "Wecker 7:1",
+    "Wecker 7:00 aktivieren",
+    "Wecker 6:45 und 7:00",
+  ])
+    assert.equal(spotlightAlarmTime(query), null);
+});
+
 test("unsupported, invalid, private or arithmetic input cannot turn into native actions", () => {
   for (const query of [
     "Wecker",
-    "Wecker 6:45",
+    "Wecker 25:00",
+    "Wecker 6:60",
+    "Wecker 6:45 speichern",
     "300 ml Wasser",
     "privat",
     "Mira",
@@ -120,7 +147,10 @@ test("direct actions hand off only to demonstrated Shell routes, after an explic
     "utf8",
   );
   assert.match(panel, /spotlightAreaHits\(actualResults, area\)/);
-  assert.match(panel, /if \(resultLease\.current\(\)\) onOpen\(action\.route, action\.tool\)/);
+  assert.match(
+    panel,
+    /if \(resultLease\.current\(\)\) onOpen\(action\.route, action\.tool \?\? action\.alarmTime\)/,
+  );
   assert.match(panel, /current: \(\) => lease\.current\(\) && queryScope\.current === issuedQuery/);
   assert.match(library, /availableRoutes=\{names\}/);
   assert.match(

@@ -14,6 +14,7 @@ import {
   getNextAlarmDate,
   untilAlarm,
   alarmSky,
+  isValidAlarmTime,
 } from "./alarm-time";
 import {
   DEFAULT_NATIVE_ALARM,
@@ -410,7 +411,7 @@ export function NativeAlarmView({
   );
 }
 
-export function NativeAlarm({ uid, account }) {
+export function NativeAlarm({ uid, account, initialTime }) {
   const [draft, setDraft] = useState(DEFAULT_NATIVE_ALARM);
   const [saved, setSaved] = useState(null);
   const [ready, setReady] = useState(false);
@@ -436,8 +437,10 @@ export function NativeAlarm({ uid, account }) {
     life.current = true;
     let active = true;
     setReady(false);
+    report("");
     setSaved(null);
     setDraft(DEFAULT_NATIVE_ALARM);
+    const prefill = isValidAlarmTime(initialTime) ? initialTime : null;
     if (!currentOwner())
       return () => {
         life.current = false;
@@ -449,9 +452,14 @@ export function NativeAlarm({ uid, account }) {
         if (raw !== null && raw !== undefined) {
           const value = JSON.parse(raw);
           if (!validNativeAlarmDraft(value)) throw Error("Invalid private draft");
-          setDraft(value);
+          setDraft(prefill ? { ...value, time: prefill } : value);
           setSaved(value);
         }
+        if (!raw && prefill) setDraft({ ...DEFAULT_NATIVE_ALARM, time: prefill });
+        if (prefill)
+          report(
+            "Weckzeit aus Spotlight übernommen. Nur ein Entwurf, nichts automatisch gespeichert oder aktiviert.",
+          );
         setReady(true);
       })
       .catch(() => {
@@ -467,7 +475,7 @@ export function NativeAlarm({ uid, account }) {
       prompt.current = null;
       clearInterval(timer);
     };
-  }, [key, account?.epoch]);
+  }, [key, account?.epoch, initialTime]);
 
   function change(update) {
     if (!ready || !currentOwner() || lock.current || prompt.current) return;

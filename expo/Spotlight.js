@@ -480,7 +480,7 @@ export function SpotlightPanel({
               Gleich hier erledigen
             </Text>
             <View style={{ ...row, flexWrap: "wrap" }}>
-              {["2+2", "90 min in h", "10 km in m", "Training", "Mira"].map((example) => (
+              {["2+2", "90 min in h", "Wecker 6:45", "Training", "Mira"].map((example) => (
                 <Pressable
                   key={example}
                   accessibilityRole="button"
@@ -515,7 +515,7 @@ export function SpotlightPanel({
                 detail={action.detail}
                 renderPicture={renderPicture}
                 onPress={() => {
-                  if (resultLease.current()) onOpen(action.route, action.tool);
+                  if (resultLease.current()) onOpen(action.route, action.tool ?? action.alarmTime);
                 }}
               />
             ))}
