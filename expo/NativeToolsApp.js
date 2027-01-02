@@ -11,6 +11,7 @@ import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
 import { NativeStudy } from "./NativeStudy";
 import { NativeWhiteboard } from "./NativeWhiteboard";
+import { LibraryGlow, NativeToolPageHeader } from "./NativeSurfaceGlow";
 import { NativeImageWorkshop } from "./NativeImageWorkshop";
 import { NativeBody } from "./NativeBody";
 import { NativeSleepFit } from "./NativeSleepFit";
@@ -408,7 +409,8 @@ export function ToolModal({
       tool.id === "travel" ||
       tool.id === "inbox" ||
       tool.id === "check",
-    sheet = !studio && width < 640;
+    sheet = !studio && width < 640,
+    boardPage = tool.id === "board";
   // The panel is mounted only for real implementations. It is destroyed when
   // the tool closes, preserving private unsaved inputs and stopping timers.
   return (
@@ -442,10 +444,12 @@ export function ToolModal({
               flexShrink: 1,
               borderRadius: studio ? 0 : 26,
               ...(sheet ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : {}),
-              backgroundColor: "#181818",
+              backgroundColor: boardPage ? "#000" : "#181818",
+              ...(boardPage ? { flex: 1 } : {}),
               overflow: "hidden",
             }}
           >
+            {boardPage && <LibraryGlow />}
             {sheet && (
               <View
                 accessibilityElementsHidden
@@ -460,45 +464,54 @@ export function ToolModal({
                 }}
               />
             )}
-            <View
-              style={{
-                ...row,
-                gap: 14,
-                paddingTop: sheet ? 12 : 24,
-                paddingHorizontal: 20,
-                paddingBottom: 14,
-              }}
-            >
+            {boardPage ? (
+              <NativeToolPageHeader
+                label={tool.label}
+                colors={nativeToolColors(tool.turn, light).icon}
+                Icon={Icon}
+                close={close}
+              />
+            ) : (
               <View
-                originalColors
                 style={{
-                  ...center,
-                  width: 46,
-                  height: 46,
-                  borderRadius: 16,
-                  backgroundColor: tone.soft,
+                  ...row,
+                  gap: 14,
+                  paddingTop: sheet ? 12 : 24,
+                  paddingHorizontal: 20,
+                  paddingBottom: 14,
                 }}
               >
-                <Icon size={24} color={tone.ink} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{ ...heading, fontSize: 20, lineHeight: 25 }}
+                <View
+                  originalColors
+                  style={{
+                    ...center,
+                    width: 46,
+                    height: 46,
+                    borderRadius: 16,
+                    backgroundColor: tone.soft,
+                  }}
                 >
-                  {tool.label}
-                </Text>
-                <Text style={{ ...sub, fontSize: 14, lineHeight: 21, marginTop: 2 }}>
-                  {tool.description}
-                </Text>
+                  <Icon size={24} color={tone.ink} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    accessibilityRole="header"
+                    style={{ ...heading, fontSize: 20, lineHeight: 25 }}
+                  >
+                    {tool.label}
+                  </Text>
+                  <Text style={{ ...sub, fontSize: 14, lineHeight: 21, marginTop: 2 }}>
+                    {tool.description}
+                  </Text>
+                </View>
+                <Action label="Werkzeug schließen" Icon={X} press={close} round />
               </View>
-              <Action label="Werkzeug schließen" Icon={X} press={close} round />
-            </View>
+            )}
             <ScrollView
               keyboardShouldPersistTaps="handled"
               scrollEnabled={!drawing}
               contentContainerStyle={{
-                paddingHorizontal: 20,
+                paddingHorizontal: boardPage ? 16 : 20,
                 paddingTop: 8,
                 paddingBottom: 24,
                 gap: 18,

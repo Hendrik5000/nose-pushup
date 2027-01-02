@@ -72,6 +72,21 @@ module.exports = async function checkBody({
   )[0];
   assert(expanded.props.style.width > 34);
   assert(control(view, "Entwurf verwerfen").props.style.minHeight >= 44);
+  const compactLabel = nodes(
+    view,
+    (n) =>
+      n.type === "View" &&
+      n.props.style?.flexDirection === "row" &&
+      n.props.style?.justifyContent === "space-between" &&
+      text(n).includes("Umfang") &&
+      !!control(n, "Entwurf verwerfen"),
+  );
+  assert.equal(
+    compactLabel.length,
+    1,
+    "discard must share the measurement label row, not add its own vertical section",
+  );
+  assert(compactLabel[0].props.style.flexWrap === "wrap", "large text can wrap");
   const hitsBefore = dismissals();
   expanded.props.onFocus();
   expanded.props.onSubmitEditing();

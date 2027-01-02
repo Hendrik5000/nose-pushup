@@ -36,6 +36,15 @@ module.exports = async ({
       assert(canvas(t), width);
       assert.equal(canvas(t).props.style.aspectRatio, 1.5);
       assert.equal(canvas(t).props.style.backgroundColor, "#121212");
+      const pageCard = nodes(
+        t,
+        (n) =>
+          n.type === "View" &&
+          n.props.style?.padding === 16 &&
+          n.props.style?.backgroundColor === "#191919" &&
+          !!canvas(n),
+      );
+      assert.equal(pageCard.length, 1, "same 16dp Web card padding");
       const button = (label) =>
         nodes(t, (n) => n.type === "Pressable" && n.props.accessibilityLabel === label)[0];
       for (const action of [
