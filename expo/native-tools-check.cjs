@@ -1405,6 +1405,56 @@ async function run() {
       const filtered = render(ToolsCatalogView, { ...props, query: "hantel" });
       assert(text(filtered).includes("Hantelscheiben"));
       assert(!text(filtered).includes("PDF-Studio"));
+      for (const query of ["Umfang", "Zeit", "PDF", "keintreffer123xyz"]) {
+        const matches = catalog.searchNativeTools(query);
+        const result = render(ToolsCatalogView, {
+          ...props,
+          query,
+          favorites: ["max", "body"],
+          recent: ["body", "pdf"],
+        });
+        const headings = nodes(
+          result,
+          (n) => n.type === "Text" && n.props.accessibilityRole === "header",
+        ).map(text);
+        const groups = catalog.nativeToolGroups
+          .filter((g) => g.tools.some((t) => matches.some((m) => m.id === t.id)))
+          .map((g) => g.label);
+        assert.deepEqual(headings, ["Werkzeuge", ...groups], "original Web groups in search");
+        const rendered = text(result);
+        assert(rendered.includes(matches.length + " Treffer"));
+        assert(!rendered.includes("Werkzeuge im Web-Katalog"));
+        assert(!rendered.includes("Suchergebnisse"));
+        for (const entry of matches) {
+          const label =
+            entry.label + (entry.status === "partial" ? ", Teilfunktion verfügbar" : "");
+          const rows = nodes(
+            result,
+            (n) => n.type === "Pressable" && n.props.accessibilityLabel === label,
+          );
+          assert.equal(rows.length, 1, entry.id);
+          const style = rows[0].props.style({ pressed: false });
+          assert.equal(style.minHeight, 64);
+          assert.equal(style.flexDirection, "row");
+          const icons = nodes(rows[0], (n) => n.type === "LinearGradient");
+          assert.equal(icons[0].props.style.width, 38);
+          assert.equal(icons[0].props.style.height, 38);
+          assert.equal(rows[0].props.disabled, false);
+        }
+        if (matches.length) {
+          const first = matches[0];
+          press(
+            result,
+            first.label + (first.status === "partial" ? ", Teilfunktion verfügbar" : ""),
+          );
+          assert.equal(log.pop(), first.id);
+          press(result, "Suche löschen");
+        } else {
+          assert(rendered.includes("Keine passenden Werkzeuge."));
+          press(result, "Alle anzeigen");
+        }
+        assert.equal(log.pop(), "");
+      }
       reset();
       const tone = nativeToolColors(0, light);
       let tool = render(StrengthPanel, { tone });

@@ -145,7 +145,17 @@ function Picture({ tool, size, light }) {
     </LinearGradient>
   );
 }
-function Tile({ tool, light, selected, editing, wide, recent = false, open, toggle }) {
+function Tile({
+  tool,
+  light,
+  selected,
+  editing,
+  wide,
+  recent = false,
+  searching = false,
+  open,
+  toggle,
+}) {
   const ready = supportedTool(tool.id),
     tint = nativeToolColors(tool.turn, light);
   const status =
@@ -165,11 +175,11 @@ function Tile({ tool, light, selected, editing, wide, recent = false, open, togg
         position: "relative",
         flex: 1,
         minWidth: 0,
-        minHeight: recent ? 64 : wide ? 72 : 104,
+        minHeight: recent || searching ? 64 : wide ? 72 : 104,
         flexDirection: wide ? "row" : "column",
         alignItems: wide ? "center" : "center",
         justifyContent: recent ? "center" : wide ? "flex-start" : "flex-start",
-        gap: recent ? 0 : 8,
+        gap: recent ? 0 : searching ? 10 : 8,
         padding: recent ? 8 : wide ? 12 : 10,
         paddingHorizontal: wide ? 12 : 4,
         borderRadius: 22,
@@ -180,7 +190,7 @@ function Tile({ tool, light, selected, editing, wide, recent = false, open, togg
       })}
       originalColors
     >
-      <Picture tool={tool} size={recent ? 52 : 44} light={light} />
+      <Picture tool={tool} size={recent ? 52 : searching ? 38 : 44} light={light} />
       {!recent && (
         <View
           style={{
@@ -226,7 +236,19 @@ function Tile({ tool, light, selected, editing, wide, recent = false, open, togg
     </Pressable>
   );
 }
-function Shelf({ label, tools, columns, light, editing, favorites, wide, recent, open, toggle }) {
+function Shelf({
+  label,
+  tools,
+  columns,
+  light,
+  editing,
+  favorites,
+  wide,
+  recent,
+  searching,
+  open,
+  toggle,
+}) {
   const rows = [];
   for (let i = 0; i < tools.length; i += columns) rows.push(tools.slice(i, i + columns));
   if (!tools.length) return null;
@@ -240,7 +262,7 @@ function Shelf({ label, tools, columns, light, editing, favorites, wide, recent,
           {items.map((tool) => (
             <Tile
               key={tool.id}
-              {...{ tool, light, editing, wide, recent, open, toggle }}
+              {...{ tool, light, editing, wide, recent, searching, open, toggle }}
               selected={favorites.includes(tool.id)}
             />
           ))}
@@ -268,6 +290,11 @@ export function ToolsCatalogView({
   const { width, fontScale = 1 } = useWindowDimensions(),
     { light } = useTheme();
   const [measured, setMeasured] = useState(0);
+  const searchField = useRef(null);
+  function clearSearch() {
+    change("");
+    searchField.current?.focus();
+  }
   const contentWidth = measured || Math.min(width, 1152) - (width >= 640 ? 64 : 40);
   const searching = !!query.trim(),
     wide = searching || width >= 700 || fontScale > 1.35;
@@ -281,6 +308,7 @@ export function ToolsCatalogView({
     editing: editing && ready,
     favorites,
     wide,
+    searching,
     open,
     toggle,
   };
@@ -290,6 +318,7 @@ export function ToolsCatalogView({
     .filter((t) => t && supportedTool(t.id));
   const pinned = favorites.map(nativeTool).filter((t) => t && supportedTool(t.id));
   const matches = searchNativeTools(query);
+  const matchIds = new Set(matches.map((tool) => tool.id));
   return (
     <View
       onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
@@ -321,6 +350,7 @@ export function ToolsCatalogView({
       >
         <Tint icon={Search} size={18} color="#bbb" />
         <TextInput
+          ref={searchField}
           accessibilityLabel="Werkzeuge filtern"
           placeholder="Werkzeug finden"
           maxLength={120}
@@ -330,12 +360,21 @@ export function ToolsCatalogView({
           placeholderTextColor="#949494"
           style={{ flex: 1, minWidth: 0, color: "white", fontSize: 16 }}
         />
-        {!!query && <Action label="Suche löschen" Icon={X} press={() => change("")} />}
+        {!!query && <Action label="Suche löschen" Icon={X} press={clearSearch} />}
       </View>
-      <Text style={{ ...sub, fontSize: 12, lineHeight: 16 }}>
-        {nativeTools.length} Werkzeuge im Web-Katalog ·{" "}
-        {nativeTools.filter((tool) => supportedTool(tool.id)).length} verfügbar / teilweise
-      </Text>
+      {searching ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ ...sub, fontSize: 13, paddingHorizontal: 12 }}
+        >
+          {matches.length} Treffer
+        </Text>
+      ) : (
+        <Text style={{ ...sub, fontSize: 12, lineHeight: 16 }}>
+          {nativeTools.length} Werkzeuge im Web-Katalog ·{" "}
+          {nativeTools.filter((tool) => supportedTool(tool.id)).length} verfügbar / teilweise
+        </Text>
+      )}
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={sub}>
           {error}
@@ -343,14 +382,29 @@ export function ToolsCatalogView({
       )}
       {editing && <Text style={sub}>{favorites.length} von 6 Favoriten · auf diesem Gerät</Text>}
       {searching ? (
-        <View style={{ gap: 12 }}>
-          <Text accessibilityLiveRegion="polite" style={sub}>
-            {matches.length} Treffer
-          </Text>
+        <View style={{ gap: 22 }}>
           {matches.length ? (
-            <Shelf label="Suchergebnisse" tools={matches} columns={cols} {...shared} />
+            nativeToolGroups.map((group) => (
+              <Shelf
+                key={group.id}
+                label={group.label}
+                tools={group.tools.filter((tool) => matchIds.has(tool.id))}
+                columns={cols}
+                {...shared}
+              />
+            ))
           ) : (
-            <Text style={sub}>Kein Werkzeug gefunden.</Text>
+            <View style={{ paddingHorizontal: 8 }}>
+              <Text style={sub}>Keine passenden Werkzeuge.</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Alle anzeigen"
+                onPress={clearSearch}
+                style={{ minHeight: 44, alignSelf: "flex-start", justifyContent: "center" }}
+              >
+                <Text style={{ ...sub, textDecorationLine: "underline" }}>Alle anzeigen</Text>
+              </Pressable>
+            </View>
           )}
         </View>
       ) : (
