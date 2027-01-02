@@ -231,7 +231,7 @@ export function ToolsCatalogView({
     >
       <View style={{ ...row, justifyContent: "space-between" }}>
         <Action label="Zur App-Bibliothek" Icon={Left} press={back} />
-        <Text accessibilityRole="header" style={{ ...heading, fontSize: 20 }}>
+        <Text accessibilityRole="header" style={{ ...heading, fontSize: 20, lineHeight: 25 }}>
           Werkzeuge
         </Text>
         <Action
@@ -316,10 +316,16 @@ export function ToolsCatalogView({
     </View>
   );
 }
+export function nativeToolDialogMaxHeight(height, measured, studio) {
+  if (studio) return "100%";
+  const available = Number.isFinite(measured) && measured > 0 ? Math.min(height, measured) : height;
+  return Math.max(1, Math.min(available * 0.92, available - 32));
+}
 export function ToolModal({ tool, uid, current, close, openMira }) {
   const { light } = useTheme(),
     { width, height } = useWindowDimensions();
   const [reduceMotion, reduce] = useState(true);
+  const [measuredHeight, setMeasuredHeight] = useState(null);
   useEffect(() => {
     let active = true;
     let eventReceived = false;
@@ -355,6 +361,11 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: studio ? "#000" : "#00000099" }}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
+          onLayout={(event) => {
+            const next = Math.round(event.nativeEvent.layout.height);
+            if (Number.isFinite(next) && next > 0)
+              setMeasuredHeight((previous) => (previous === next ? previous : next));
+          }}
           style={{
             flex: 1,
             ...center,
@@ -367,7 +378,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
             style={{
               width: "100%",
               maxWidth: studio ? 1152 : 480,
-              maxHeight: studio ? "100%" : Math.min(height * 0.92, height - 32),
+              maxHeight: nativeToolDialogMaxHeight(height, measuredHeight, studio),
               flexShrink: 1,
               borderRadius: studio ? 0 : 26,
               ...(sheet ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : {}),
@@ -411,10 +422,15 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
                 <Icon size={24} color={tone.ink} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text accessibilityRole="header" style={{ ...heading, fontSize: 20 }}>
+                <Text
+                  accessibilityRole="header"
+                  style={{ ...heading, fontSize: 20, lineHeight: 25 }}
+                >
                   {tool.label}
                 </Text>
-                <Text style={sub}>{tool.description}</Text>
+                <Text style={{ ...sub, fontSize: 14, lineHeight: 21, marginTop: 2 }}>
+                  {tool.description}
+                </Text>
               </View>
               <Action label="Werkzeug schließen" Icon={X} press={close} round />
             </View>

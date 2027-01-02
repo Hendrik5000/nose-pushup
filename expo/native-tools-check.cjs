@@ -170,7 +170,11 @@ async function run() {
   await import("./native-world-check.mjs");
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
-  const { ToolsCatalogView, ToolModal } = load("./NativeToolsApp");
+  const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  assert.equal(nativeToolDialogMaxHeight(800, 736, false), 736 * 0.92);
+  assert.equal(nativeToolDialogMaxHeight(800, 330, false), 298);
+  assert.equal(nativeToolDialogMaxHeight(800, null, false), 800 * 0.92);
+  assert.equal(nativeToolDialogMaxHeight(800, 736, true), "100%");
   {
     const { MetronomePanel, WheelPanel } = load("./NativeTrainingExtras");
     const props = {
@@ -642,18 +646,35 @@ async function run() {
       assert(text(render(StrengthPanel, { tone })).includes("1–12 Wiederholungen"));
       reset();
       let closed = 0;
-      const modal = render(ToolModal, {
+      const modalProps = {
         tool: catalog.nativeTool("max"),
         uid: "synthetic",
         current: () => true,
         close: () => closed++,
-      });
+      };
+      const modal = render(ToolModal, modalProps);
       const avoid = nodes(modal, (n) => n.type === "KeyboardAvoidingView")[0],
         frame = nodes(modal, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0];
       assert.equal(avoid.props.style.justifyContent, width < 640 ? "flex-end" : "center");
       assert.equal(frame.props.style.borderBottomLeftRadius, width < 640 ? 0 : undefined);
       assert.equal(nodes(modal, (n) => n.type === "Modal")[0].props.animationType, "none");
-      press(modal, "Werkzeug schließen");
+      avoid.props.onLayout({ nativeEvent: { layout: { height: 736 } } });
+      let measured = render(ToolModal, modalProps);
+      assert.equal(
+        nodes(measured, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0].props.style
+          .maxHeight,
+        nativeToolDialogMaxHeight(dimensions.height, 736, false),
+      );
+      nodes(measured, (n) => n.type === "KeyboardAvoidingView")[0].props.onLayout({
+        nativeEvent: { layout: { height: 330 } },
+      });
+      measured = render(ToolModal, modalProps);
+      assert.equal(
+        nodes(measured, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0].props.style
+          .maxHeight,
+        nativeToolDialogMaxHeight(dimensions.height, 330, false),
+      );
+      press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
       reset();
       tool = render(PlatesPanel, { tone, uid: "synthetic", current: () => true });
@@ -1387,6 +1408,14 @@ async function run() {
     cache["react-native-svg"].G = "G";
     for (const component of ["Path", "Defs", "RadialGradient", "Stop", "Rect"])
       cache["react-native-svg"][component] = component;
+    const webLock = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "../package-lock.json"), "utf8"),
+    );
+    assert.equal(
+      webLock.packages["node_modules/lucide-react"].version,
+      "0.575.0",
+      "Review original Web skill glyphs when the Web icon package changes",
+    );
     const { LifeProgress } = load("./NativeLifePanel");
     const { reconcileLifeFacts } = load("./life-rpg");
     const { facts } = reconcileLifeFacts({ workouts: 5, battles: 0, friends: 2, longestStreak: 7 });
@@ -1398,9 +1427,10 @@ async function run() {
         const props = { facts, tone: nativeToolColors(90, light) };
         let life = render(LifeProgress, props);
         assert(text(life).includes("Mindestwert"));
+        const { graphGlyphs, glyphCircles } = load("./native-life-glyphs");
         const glyphs = nodes(life, (n) => n.type === "Path");
-        assert.equal(glyphs.length, 6);
-        assert.equal(new Set(glyphs.map((n) => n.props.d)).size, 6);
+        assert.equal(glyphs.length, 19);
+        assert.equal(new Set(glyphs.map((n) => n.props.d)).size, 19);
         const positioned = nodes(
           life,
           (n) => n.type === "G" && typeof n.props.transform === "string",
@@ -1408,6 +1438,27 @@ async function run() {
         assert.equal(positioned.length, 6);
         assert.equal(new Set(positioned.map((n) => n.props.transform)).size, 6);
         assert(positioned.every((n) => n.props.transform.startsWith("translate(")));
+        assert.deepEqual(
+          positioned.map((group) => nodes(group, (n) => n.type === "Path").map((n) => n.props.d)),
+          Object.values(graphGlyphs),
+        );
+        assert.deepEqual(
+          positioned.map((group) =>
+            nodes(group, (n) => n.type === "Circle").map((n) => [
+              n.props.cx,
+              n.props.cy,
+              n.props.r,
+            ]),
+          ),
+          Object.values(glyphCircles).map((list) => list.map((c) => [c.cx, c.cy, c.r])),
+        );
+        assert(
+          nodes(
+            life,
+            (n) =>
+              n.type === "Text" && String(n.props.accessibilityLabel).endsWith("· Mindestwert"),
+          ).length === 1,
+        );
         assert.equal(nodes(life, (n) => n.type === "RadialGradient").length, 1);
 
         for (const skill of [
