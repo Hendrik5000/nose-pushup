@@ -45,6 +45,7 @@ const mock = {
     LinearGradient: "Gradient",
   },
   "./MarketArt": { GameCover: "GameCover" },
+  "./NativeAxoBakeryLinks": { NativeAxoBakeryLinks: "NativeAxoBakeryLinks" },
   "./MarketBlocks": {
     useLocal: () => [{ favorites: [], lastPlayed: {} }, () => count++, true],
     Action: "Action",
@@ -88,6 +89,9 @@ for (let i = 0; i < games.length; i++) {
   };
   const card = () => nodes(render(), (n) => n.props.accessibilityLabel === games[i].title)[0];
   const before = count;
+  const links = nodes(render(), (n) => n.type === "NativeAxoBakeryLinks");
+  assert.equal(links.length, 1);
+  assert.equal(links[0].props.current, current);
   card().props.onPress();
   assert.equal(count, before);
   assert(card());
