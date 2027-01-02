@@ -99,7 +99,7 @@ def check_zip(apk, bundle):
         actual = archive.read("assets/index.android.bundle")
         assert actual == bundle, "APK not built from the reviewed JavaScript bundle"
         assert (OUTBOUND_GUARD_MARKER.encode() in actual or OUTBOUND_GUARD_MARKER.encode("utf-16le") in actual), "Offline external navigation guard missing"
-        for forbidden in ("brbysefwzeokuelybkro", "/native/mira"):
+        for forbidden in ("brbysefwzeokuelybkro", "/native/mira", "showMiraLiveStatus", "cancelMiraLiveStatus", "getMiraLiveStatus", "alo_mira_live"):
             assert forbidden.encode() not in actual and forbidden.encode("utf-16le") not in actual, "Production endpoint leaked into offline fixture"
         libs = [f for f in archive.namelist() if f.endswith(".so")]
         assert {f.split("/")[-2] for f in libs} == {"x86_64"}
@@ -116,6 +116,8 @@ def check_zip(apk, bundle):
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
+                for marker in (b"showmiralivestatus", b"cancelmiralivestatus", b"getmiralivestatus", b"alo_mira_live"):
+                    assert marker not in data, "Production Mira Live status leaked into offline APK"
                 assert b"alosharetextactivity" not in data, "Production share activity leaked into offline APK"
                 assert b"alo_image_workshop_native_picker_v1" not in data, "Production image picker leaked into offline APK"
                 assert b"android.intent.action.set_alarm" not in data and b"android.intent.action.show_alarms" not in data, "Production Android clock intent leaked into offline APK"
