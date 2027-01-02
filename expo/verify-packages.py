@@ -34,6 +34,12 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
     with ZipFile(path) as archive:
         assert archive.read(prefix + "assets/index.android.bundle") == bundle
         assert archive.read(prefix + "assets/alo-licenses/lucide-react-0.575.0.txt") == (root / "licenses/LUCIDE-REACT-0.575.0.txt").read_bytes()
+        for source, target in [
+            ("ZXING-LIBRARY-0.23.0.txt", "zxing-library-0.23.0.txt"),
+            ("ZXING-TEXT-ENCODING-0.9.0.txt", "zxing-text-encoding-0.9.0.txt"),
+            ("TS-CUSTOM-ERROR-3.3.1.txt", "ts-custom-error-3.3.1.txt"),
+        ]:
+            assert archive.read(prefix + "assets/alo-licenses/" + target) == (root / "licenses" / source).read_bytes()
         libs = [f for f in archive.namelist() if f.endswith(".so")]
         assert {f.split("/")[-2] for f in libs} == {"arm64-v8a"}
         assert any(f.endswith("libexpo-modules-core.so") for f in libs)

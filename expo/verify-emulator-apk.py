@@ -144,6 +144,13 @@ def main():
     check_permissions(run_aapt(args.aapt, "dump", "permissions", apk), MANDATORY_BLOCKED)
     check_activity_deeplinks(run_aapt(args.aapt, "dump", "xmltree", apk, "AndroidManifest.xml"))
     check_zip(apk, bundle)
+    with ZipFile(apk) as archive:
+        for source, target in [
+            ("ZXING-LIBRARY-0.23.0.txt", "zxing-library-0.23.0.txt"),
+            ("ZXING-TEXT-ENCODING-0.9.0.txt", "zxing-text-encoding-0.9.0.txt"),
+            ("TS-CUSTOM-ERROR-3.3.1.txt", "ts-custom-error-3.3.1.txt"),
+        ]:
+            assert archive.read("assets/alo-licenses/" + target) == (root / "licenses" / source).read_bytes()
     artifact = root / "emulator-artifact"
     artifact.mkdir(exist_ok=True)
     target = artifact / ("Alo-Emulator-" + app["version"] + "-x86_64.apk")
