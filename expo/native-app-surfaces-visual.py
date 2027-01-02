@@ -34,6 +34,137 @@ def labels(visible, required):
 
 SETTINGS_SEARCH = "In Einstellungen suchen"
 
+PROFILE_BANNER_STATUS = "Banner · im Konto gespeichert"
+PROFILE_EDITOR = "Profil gestalten"
+WORKSPACE_TABS = ("Werkzeuge", "Apps", "Marketplace")
+
+
+def profile_editor_target(visible):
+    # The visible text and RN's accessibility label may include the status hint.
+    # Require exactly one enabled clickable control, never a text descendant.
+    matches = {id(node): node for label, _, node in visible
+               if re.fullmatch(r"Profil gestalten(?:[,.]?\s+Banner · im Konto gespeichert)?", label)
+               and node.attrib.get("clickable") == "true"
+               and node.attrib.get("enabled") != "false"}
+    if len(matches) > 1:
+        raise RuntimeError("Ambiguous native profile editor")
+    return next(iter(matches.values()), None)
+
+
+def profile_status_nodes(visible):
+    # A collapsed button's accessibility hint is not a visible status message.
+    return {id(node) for label, _, node in visible
+            if label == PROFILE_BANNER_STATUS and node.attrib.get("clickable") != "true"}
+
+
+def profile_status_visible(visible):
+    return len(profile_status_nodes(visible)) == 1
+
+
+def profile_collapsed(visible):
+    return profile_editor_target(visible) is not None and not profile_status_nodes(visible)
+
+
+def wait_profile_header(visual, news):
+    required = ("Alo Test", "Level 3", "450", "Charakter öffnen")
+    for attempt in range(12):
+        xml = visual.ui_xml()
+        visible = news.app_visible(visual, xml)
+        if visible_canvas(visual, xml) and labels(visible, required) and profile_collapsed(visible):
+            return required
+        if attempt != 11:
+            time.sleep(0.35)
+    raise RuntimeError("Collapsed native profile and enabled Character shortcut not observed")
+
+
+def tap_profile_editor(visual, news, scroll_back=False):
+    for attempt in range(6):
+        xml = visual.ui_xml()
+        visual.insist(visible_canvas(visual, xml), "Expected isolated profile editor canvas")
+        target = profile_editor_target(news.app_visible(visual, xml))
+        if target is not None:
+            x, y = visual.point(target)
+            visual.shell("input", "tap", str(x), str(y))
+            return
+        if not scroll_back or attempt == 5:
+            break
+        left, top, right, bottom = news.scroll_bounds(visual, xml)
+        x = (left + right) // 2
+        y = top + (bottom - top) // 4
+        distance = min((bottom - top) // 3, 300)
+        visual.shell("input", "swipe", str(x), str(y), str(x), str(y + distance), "350")
+        time.sleep(0.35)
+    raise RuntimeError("Visible profile editor toggle not observed")
+
+
+def verify_profile_editor(visual, news):
+    # Opening and closing a read-only editor may not select a banner or save anything.
+    tap_profile_editor(visual, news)
+    for attempt in range(7):
+        xml = visual.ui_xml()
+        visual.insist(visible_canvas(visual, xml), "Expected isolated expanded profile editor")
+        visible = news.app_visible(visual, xml)
+        if profile_status_visible(visible):
+            break
+        if attempt == 6:
+            raise RuntimeError("Actual saved banner status not visible inside the expanded editor")
+        left, top, right, bottom = news.scroll_bounds(visual, xml)
+        x = (left + right) // 2
+        y = top + (bottom - top) * 3 // 4
+        distance = min((bottom - top) // 3, 300)
+        visual.shell("input", "swipe", str(x), str(y), str(x), str(y - distance), "350")
+        time.sleep(0.35)
+    tap_profile_editor(visual, news, scroll_back=True)
+    for attempt in range(12):
+        xml = visual.ui_xml()
+        visible = news.app_visible(visual, xml)
+        if visible_canvas(visual, xml) and profile_collapsed(visible):
+            return
+        if attempt != 11:
+            time.sleep(0.35)
+    raise RuntimeError("Profile editor did not return to the collapsed state")
+
+
+def workspace_tab_row(visible, selected):
+    if selected not in ("Werkzeuge", "Marketplace"):
+        return None
+    tabs = {}
+    for value in WORKSPACE_TABS:
+        matches = {id(node): (y, node) for label, y, node in visible
+                   if label == value and node.attrib.get("clickable") == "true"
+                   and node.attrib.get("enabled") != "false"}
+        if len(matches) != 1:
+            return None
+        tabs[value] = next(iter(matches.values()))
+    ys = [value[0] for value in tabs.values()]
+    if max(ys) - min(ys) > 48:
+        return None
+    if any((node.attrib.get("selected") == "true") != (label == selected)
+           for label, (_, node) in tabs.items()):
+        return None
+    return {label: node for label, (_, node) in tabs.items()}
+
+
+def wait_workspace_tabs(visual, news, selected, required):
+    for attempt in range(12):
+        xml = visual.ui_xml()
+        visible = news.app_visible(visual, xml)
+        if visible_canvas(visual, xml) and labels(visible, required):
+            row = workspace_tab_row(visible, selected)
+            if row:
+                return row
+        if attempt != 11:
+            time.sleep(0.35)
+    raise RuntimeError("Actual workspace context tabs not observed for " + selected)
+
+
+def tap_workspace_tab(visual, news, selected, target, required):
+    row = wait_workspace_tabs(visual, news, selected, required)
+    visual.insist(target in row and target != selected, "Unexpected workspace tab target")
+    x, y = visual.point(row[target])
+    visual.shell("input", "tap", str(x), str(y))
+
+
 
 def settings_search_observed(visible):
     fields = [node for label, _, node in visible
@@ -253,9 +384,9 @@ def capture_surfaces(visual, shots, news, permit):
 
         library_top(visual, news, require_settings=True)
         tap_library_settings(visual, news)
-        settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "Profil gestalten")
-        wait_surface(visual, news, settings_labels)
-        shot("settings", settings_labels)
+        settings_labels = wait_profile_header(visual, news)
+        shot("settings", settings_labels, profile_collapsed)
+        verify_profile_editor(visual, news)
         # The profile header and search do not fit simultaneously at 390 × 800.
         # Keep the header proof, then require a separate visible genuine edit field.
         scroll_settings_search(visual, news)
@@ -277,8 +408,16 @@ def capture_surfaces(visual, shots, news, permit):
         news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Werkzeuge öffnen"))
         news.tap_app_label(visual, "Werkzeuge öffnen")
         tool_labels = ("Werkzeuge", "Werkzeuge filtern", "Spielen und wachsen")
-        wait_surface(visual, news, tool_labels)
-        shot("tools", tool_labels)
+        wait_workspace_tabs(visual, news, "Werkzeuge", tool_labels)
+        shot("tools", tool_labels, lambda visible: workspace_tab_row(visible, "Werkzeuge") is not None)
+        tap_workspace_tab(visual, news, "Werkzeuge", "Marketplace", tool_labels)
+        market_labels = ("Marketplace", "Apps und Spiele suchen")
+        wait_workspace_tabs(visual, news, "Marketplace", market_labels)
+        tap_workspace_tab(visual, news, "Marketplace", "Apps", market_labels)
+        wait_surface(visual, news, ("Alo-Apps", "Apps suchen"))
+        news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Werkzeuge öffnen"))
+        news.tap_app_label(visual, "Werkzeuge öffnen")
+        wait_workspace_tabs(visual, news, "Werkzeuge", tool_labels)
         news.tap_app_label(visual, "Werkzeuge filtern")
         visual.stable_ime_visibility(expected=True)
         visual.shell("input", "text", "Maximalkraft")
@@ -302,6 +441,7 @@ def capture_surfaces(visual, shots, news, permit):
         "pixelDisplay": list(visual.PIXELS), "observed": OBSERVED, "sha256": digests,
         "realAccount": False, "dataWrites": False, "providerRequests": 0, "parityClaim": False,
         "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE,
+        "profileEditorVerified": True, "workspaceTabsVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -309,6 +449,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
     return (
         native.get("package") == visual.APP_ID and native.get("actualEmulator") == visual.SERIAL
         and native.get("offline") is True
+        and native.get("profileEditorVerified") is True and native.get("workspaceTabsVerified") is True
         and native.get("logicalDisplay") == [390, 800] and native.get("pixelDisplay") == list(visual.PIXELS)
         and web.get("logicalViewport") == [390, 800] and web.get("pixelSize") == list(visual.PIXELS)
         and all(p.get("syntheticFixture") is True and p.get("realAccount") is False
@@ -340,6 +481,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
