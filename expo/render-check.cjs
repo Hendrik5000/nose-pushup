@@ -931,6 +931,64 @@ for (const width of [320, 394, 768]) {
 react.useState = originalState;
 console.log("Health tabs JSX passed");
 {
+  const { SleepOverview, SleepGoal } = load("./Health");
+  const { sleepDebtHours, buildSleepWeek, sleepChartScale } = load("./sleep-week");
+  const day = "2027-01-02";
+  const days = buildSleepWeek({}, new Date(day + "T12:00:00"));
+  assert.equal(days[0].date, "2026-12-27");
+  assert.equal(days[6].date, day);
+  assert.equal(sleepChartScale(days), 8);
+  assert.equal(sleepDebtHours([365, 600]), 1.9);
+  const previous = appearance;
+  for (const light of [false, true])
+    for (const width of [320, 390, 768]) {
+      appearance = { ...previous, light };
+      cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+      let opened = false,
+        selected = 0;
+      const find = (tree, label) =>
+        metricNodes(tree, (n) => n.props?.accessibilityLabel === label)[0];
+      const empty = SleepOverview({
+        day,
+        week: [{ day, sleep_min: 0 }],
+        openEntry: () => (opened = true),
+      });
+      assert(!JSON.stringify(empty).includes("von 7 Tagen"));
+      find(empty, "Schlaf erfassen").props.onPress();
+      assert(opened);
+      const chart = SleepOverview({
+        day,
+        week: [
+          { day, sleep_min: 540 },
+          { day: "2026-12-27", sleep_min: 360 },
+          { day: "2026-12-28", sleep_min: 0 },
+        ],
+      });
+      const text = JSON.stringify(chart);
+      assert(text.includes("2 von 7 Tagen · Skala 0–12 h"));
+      assert(text.includes("Ø 7,5 h · 2 Nächte erfasst"));
+      assert(text.includes("Aufholen mit einer längeren Nacht"));
+      assert.equal(text.match(/Keine Dauer eingetragen/g).length, 5);
+      assert(find(chart, days[0].fullLabel + ": 6 h"));
+      assert(find(chart, days[6].fullLabel + ": 9 h"));
+      const goal = SleepGoal({ steps: 9000, goal: 8000, save: (v) => (selected = v) });
+      assert.equal(
+        find(goal, "Tagesfortschritt zum Schritt-Ziel").props.accessibilityValue.now,
+        8000,
+      );
+      assert(find(goal, "8000 Schritte als Ziel").props.accessibilityState.selected);
+      find(goal, "12000 Schritte als Ziel").props.onPress();
+      assert.equal(selected, 12000);
+      assert(
+        JSON.stringify(SleepGoal({ steps: 0, goal: 8000 })).includes("Ziel-Fortschritt unbekannt"),
+      );
+    }
+  appearance = previous;
+  console.log(
+    "Sleep: year boundary, missing nights, scale, debt, entry and goal actions at 320/390/768 both themes passed",
+  );
+}
+{
   const { NativeHealthSettings, WatchPreferences } = load("./Health");
   const blocks = load("./MarketBlocks"),
     original = blocks.useLocal,

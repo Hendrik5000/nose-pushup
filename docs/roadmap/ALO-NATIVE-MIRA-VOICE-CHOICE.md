@@ -1,0 +1,7 @@
+# Native Mira: Android-Stimmen und Tempo
+
+The existing native speech engine lists actual installed Android voices. The user can choose the system automatic voice or an available device voice, select Ruhig/Normal/Zügig using the Web rates, play an explicitly requested short example, stop it, discard a draft or save. The voice identifier is device-specific; this release stores voice and tempo in a separate account-scoped device key, protected by the owner epoch, and confirms local storage by readback. The Web account tempo sync remains an explicit follow-up.
+
+The existing shared speech coordinator applies only recognized installed identifiers with matching language and the selected tempo to read-aloud, Mira Live and sample preview. It owns all start/stop actions; previews use an exclusive lease, are canceled when the modal closes or account changes and cannot acquire a background microphone. No onset or completion is fabricated; system callbacks report the result. Android TTS engines may use their own network service, and the settings disclose this. No paid provider or external model is called by Alo.
+
+Tests use synthetic system voices and confirm actual option delivery, language fallback, owner isolation, damaged records, explicit save/discard, real callbacks and existing Live minimization/background procedures. Physical speaker quality and on-device voice availability, Web-equivalent tempo sync and complete visual parity remain open.
