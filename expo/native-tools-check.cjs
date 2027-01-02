@@ -63,6 +63,7 @@ const native = {
     ].map((key) => [key, key]),
   ),
   Platform: { OS: "android" },
+  PanResponder: { create: (config) => ({ panHandlers: config }) },
   AccessibilityInfo: {
     addEventListener: () => ({ remove() {} }),
     isReduceMotionEnabled: async () => true,
@@ -106,7 +107,18 @@ const cache = {
   "react-native": native,
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
   "expo-linear-gradient": { LinearGradient: "LinearGradient" },
-  "react-native-svg": { __esModule: true, default: "Svg", Circle: "Circle", Path: "Path" },
+  "react-native-svg": {
+    __esModule: true,
+    default: "Svg",
+    Circle: "Circle",
+    Path: "Path",
+    Defs: "Defs",
+    RadialGradient: "RadialGradient",
+    Stop: "Stop",
+    G: "G",
+    Ellipse: "Ellipse",
+    Rect: "Rect",
+  },
   "./MarketBlocks": { useLocal: (key, initial) => [...react.useState(initial), true] },
 };
 function load(name) {
@@ -184,6 +196,21 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-muscles-check.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+    tools: nativeToolColors,
+  });
   await require("./native-study-view-test.cjs")({
     load,
     render,
@@ -1005,6 +1032,7 @@ async function run() {
       "life",
       "max",
       "metronome",
+      "muscles",
       "plates",
       "prompts",
       "race",

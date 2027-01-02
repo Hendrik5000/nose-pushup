@@ -1,3 +1,4 @@
+import { NativeMuscles } from "./NativeMuscles";
 import { NativeStudy } from "./NativeStudy";
 import { NativeWhiteboard } from "./NativeWhiteboard";
 import { NativeImageWorkshop } from "./NativeImageWorkshop";
@@ -344,7 +345,7 @@ export function nativeToolDialogMaxHeight(height, measured, studio) {
   const available = Number.isFinite(measured) && measured > 0 ? Math.min(height, measured) : height;
   return Math.max(1, Math.min(available * 0.92, available - 32));
 }
-export function ToolModal({ tool, uid, current, close, openMira, openCards }) {
+export function ToolModal({ tool, uid, current, close, openMira, openCards, openExercises }) {
   const { light } = useTheme(),
     { width, height } = useWindowDimensions();
   const [reduceMotion, reduce] = useState(true);
@@ -479,6 +480,9 @@ export function ToolModal({ tool, uid, current, close, openMira, openCards }) {
             >
               {tool.id === "max" && <StrengthPanel tone={tone} />}
               {tool.id === "sleepfit" && <NativeSleepFit {...{ tone, uid, current }} />}
+              {tool.id === "muscles" && (
+                <NativeMuscles {...{ tone, uid, current, openExercises }} />
+              )}
               {tool.id === "body" && <NativeBody {...{ tone, uid, current }} />}
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
@@ -596,6 +600,7 @@ export function NativeToolsApp({
   routeCurrent,
   back,
   openUniverse,
+  openExercises,
   pendingTool,
   openMira,
 }) {
@@ -688,6 +693,18 @@ export function NativeToolsApp({
         <ToolModal
           key={uid + ":" + account.epoch + ":" + tool.id + ":" + selected.epoch}
           {...{ tool, uid, close }}
+          openExercises={
+            typeof openExercises === "function"
+              ? (id) => {
+                  if (
+                    current() &&
+                    chosen.current === selected &&
+                    generation.current === selected.epoch
+                  )
+                    openExercises(id);
+                }
+              : undefined
+          }
           openCards={() => {
             if (current() && chosen.current === selected && generation.current === selected.epoch)
               open("cards");

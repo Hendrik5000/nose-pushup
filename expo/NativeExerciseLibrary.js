@@ -1,3 +1,4 @@
+import { takeMuscleExerciseIntent } from "./native-muscles";
 import React, { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, useWindowDimensions } from "react-native";
 import Search from "lucide-react-native/icons/search";
@@ -608,7 +609,14 @@ export async function readNativeExerciseLibrary(client, uid, current) {
   ]);
   return current() ? nativeExerciseLibraryData(catalog, profile, history) : null;
 }
-export function NativeExerciseLibrary({ uid, account, foreground, goPath, onSaved }) {
+export function NativeExerciseLibrary({
+  uid,
+  account,
+  foreground,
+  goPath,
+  onSaved,
+  pendingMuscleExercise,
+}) {
   const [data, setData] = useState(null),
     [status, message] = useState("Übungen werden geladen …");
   const [reload, retry] = useState(0),
@@ -623,6 +631,14 @@ export function NativeExerciseLibrary({ uid, account, foreground, goPath, onSave
   const latestFavorites = useRef(favorites);
   latestFavorites.current = favorites;
   const current = () => account.owner === uid && account.current();
+  useEffect(() => {
+    if (!current()) return;
+    const query = takeMuscleExerciseIntent(pendingMuscleExercise, account);
+    if (query) {
+      changeQuery(query);
+      setOnly(false);
+    }
+  }, [uid, account.epoch, pendingMuscleExercise]);
   useEffect(() => {
     let alive = true;
     if (!current()) return;

@@ -1,3 +1,4 @@
+import { muscleExerciseIntent } from "./native-muscles";
 import { useLocal } from "./MarketBlocks";
 import { groupNexusDays } from "./nexus-groups";
 import { nexusDayName } from "./nexus-date";
@@ -630,6 +631,7 @@ function Shell({
     setSettingsQuery("");
   }
   const pendingTool = useRef(null);
+  const pendingMuscleExercise = useRef(null);
   const go = (p, pathId) => {
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
@@ -637,6 +639,10 @@ function Shell({
     )
       return;
     if (p === "Werkzeuge") pendingTool.current = typeof pathId === "string" ? pathId : null;
+    pendingMuscleExercise.current =
+      p === "Übungen" && routeNow.current === "Werkzeuge"
+        ? muscleExerciseIntent(pathId, spotlightAccount)
+        : null;
     if (p === "Calisthenics") setCaliPath(nativeCaliPath(pathId));
     if (p === page) {
       if (detail && settingsCurrent()) setSection(null);
@@ -1374,6 +1380,10 @@ function Shell({
                           pendingTool={pendingTool}
                           openMira={draftFromPrompt}
                           openUniverse={() => control.show("Werkzeuge/Universum")}
+                          openExercises={(id) => {
+                            if (spotlightAccount.current() && routeNow.current === "Werkzeuge")
+                              go("Übungen", id);
+                          }}
                           uid={uid}
                           account={spotlightAccount}
                           routeCurrent={() => routeNow.current === "Werkzeuge"}
@@ -1385,6 +1395,7 @@ function Shell({
                       )}
                       {page === "Übungen" && (
                         <NativeExerciseLibrary
+                          pendingMuscleExercise={pendingMuscleExercise}
                           uid={uid}
                           account={spotlightAccount}
                           foreground={refresh}
