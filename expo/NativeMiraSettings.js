@@ -23,6 +23,7 @@ import { settingsStops } from "./app-icon-colors";
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { NativeMiraReplySettings } from "./NativeMiraReplySettings";
 import { NativeMiraVoiceChoice } from "./NativeMiraVoiceChoice";
+import { NativeMiraMemorySettings } from "./NativeMiraMemorySettings";
 
 const typography = {
   color: "#fafafa",
@@ -378,7 +379,8 @@ export function NativeMiraSettings({
           title: "Mira-Gedächtnis",
           icon: Brain,
           turn: -95,
-          state: missing,
+          state: replyClient ? "Kontonotizen anzeigen und verwalten" : missing,
+          action: replyClient ? () => choose("memory") : undefined,
         },
         {
           id: "grants",
@@ -670,6 +672,13 @@ export function NativeMiraSettings({
                     gateway={gateway}
                     receipt={receipt}
                     initialExpanded
+                  />
+                )}
+                {open === "memory" && (
+                  <NativeMiraMemorySettings
+                    client={replyClient}
+                    account={account}
+                    current={current}
                   />
                 )}
                 {open === "sent" && (

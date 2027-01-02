@@ -926,6 +926,7 @@ for (const width of [320, 394, 768]) {
       Health({ uid: "test", account: { owner: "test", epoch: 1, current: () => true } }),
     );
     assert(screen.includes(word), word);
+    if (tab === 3) assert(screen.includes("Gelenke & Belastung"));
   }
 }
 react.useState = originalState;
@@ -1052,6 +1053,118 @@ console.log("Health tabs JSX passed");
   );
 }
 // Verify the storage transition from the old pin array without touching real accounts.
+async function verifyRecovery() {
+  const { readRecovery, RecoveryCard } = load("./NativeRecovery");
+  const uid = "owner";
+  let active = true,
+    owner = uid,
+    failed = false,
+    reads = 0;
+  const row = {
+    id: "one",
+    user_id: uid,
+    exercise_id: "pushup",
+    created_at: new Date().toISOString(),
+    count: 20,
+  };
+  let data = [row];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: owner } } }) },
+    from(name) {
+      assert.equal(name, "workouts");
+      return {
+        select(fields) {
+          assert.equal(fields, "id,user_id,created_at,exercise_id,count");
+          return this;
+        },
+        eq(k, v) {
+          assert.deepEqual([k, v], ["user_id", uid]);
+          return this;
+        },
+        gte(k, v) {
+          assert.equal(k, "created_at");
+          assert.equal(new Date(v).getHours(), 0);
+          return this;
+        },
+        lte() {
+          return this;
+        },
+        order() {
+          return this;
+        },
+        range(from, to) {
+          reads++;
+          return { data: data.slice(from, to + 1), error: failed };
+        },
+      };
+    },
+  };
+  const read = () => readRecovery(client, uid, () => active);
+  const week = await read();
+  assert.equal(week.length, 7);
+  assert.deepEqual(week[6].loads, { wrist: 2, shoulder: 2, elbow: 2, core: 2 });
+  assert(week.every((d) => d.soreness === null));
+  data = Array.from({ length: 501 }, (_, n) => ({ ...row, id: String(n), exercise_id: "squat" }));
+  assert.deepEqual((await read())[6].loads, { wrist: 0, shoulder: 0, elbow: 0, core: 3 });
+  assert.equal(reads, 3);
+  data = [];
+  assert.deepEqual(await read(), []);
+  failed = true;
+  await assert.rejects(read);
+  failed = false;
+  for (const invalid of [
+    [row, row],
+    [{ ...row, user_id: "other" }],
+    [{ ...row, count: -1 }],
+    [{ ...row, created_at: "invalid" }],
+  ]) {
+    data = invalid;
+    await assert.rejects(read);
+  }
+  owner = "other";
+  const before = reads;
+  await assert.rejects(read);
+  owner = uid;
+  const pending = read();
+  active = false;
+  assert.equal(await pending, null);
+  assert.equal(reads, before);
+  const theme = appearance,
+    original = react.useState;
+  try {
+    for (const light of [false, true])
+      for (const width of [320, 390, 768]) {
+        appearance = { ...theme, light };
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+        let expanded = false;
+        react.useState = (initial) =>
+          typeof initial === "boolean" ? [expanded, (v) => (expanded = v)] : original(initial);
+        const card = RecoveryCard({ week });
+        const labels = metricNodes(card, (n) => n.props?.accessibilityLabel).map(
+          (n) => n.props.accessibilityLabel,
+        );
+        assert.equal(labels.filter((x) => x.endsWith("Belastungseinheiten")).length, 7);
+        assert(labels.includes(week[6].day + ": 8 Belastungseinheiten"));
+        for (const joint of ["Handgelenk", "Schulter", "Ellbogen", "Rumpf"])
+          assert(labels.some((x) => x.startsWith(joint + ",") && x.endsWith("Trend: steigend")));
+        const details = "Berechnung & Datenstand";
+        metricNodes(card, (n) => n.props?.accessibilityLabel === details)[0].props.onPress();
+        assert(JSON.stringify(RecoveryCard({ week })).includes("Lokale Selbsteinschätzungen"));
+        assert(JSON.stringify(RecoveryCard({ week: [] })).includes("Noch keine Daten"));
+        let retried = false;
+        const error = RecoveryCard({ failed: true, retry: () => (retried = true) });
+        metricNodes(error, (n) => n.props?.accessibilityRole === "button")[0].props.onPress();
+        assert(retried);
+      }
+  } finally {
+    appearance = theme;
+    react.useState = original;
+  }
+  console.log(
+    "Recovery: paged account reads, stale owner, load, trend, empty/error, retry and details at 320/390/768 both themes passed",
+  );
+}
+
 async function verifyWatchFileImport() {
   const { WatchFileImport } = load("./Health");
   const rn = cache["react-native"],
@@ -2940,6 +3053,7 @@ verifyMiraSeasonHeader();
 verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
   .then(verifyMiraAnswerRatings)
+  .then(verifyRecovery)
   .then(verifyWatchFileImport)
   .then(dockStorageTest)
   .then(require("./native-exercise-library-check.cjs"))

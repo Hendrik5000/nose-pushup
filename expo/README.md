@@ -253,3 +253,9 @@ Parser und Speichervorgang mit `node --experimental-strip-types native-watch-imp
 Die Erholungskarte und das Diagramm verwenden die letzten sieben lokalen Kalendertage. Nur positive Schlafminuten im Alo-Konto zählen als Messung. Die Balken zeigen auf Zehntelstunden gerundete Werte, die Schlafschuld verwendet die ursprünglichen Minuten. Fehlende Nächte bleiben gestrichelt. Ohne Werte öffnet **Schlaf erfassen** den manuellen Eintrag. Das Schrittziel im Schlaf-Tab und unter Aktivität nutzt denselben lokalen Kontoschlüssel.
 
 Die Berechnungen aus sleep-log und extra-features werden über sync-web.cjs abgeglichen. Der JSX-Test in render-check.cjs prüft Jahreswechsel, Datenlücken, Skala, Eingabe und Zielwahl ohne echte Gesundheitsdaten.
+
+### 1.0.24 · Health → Fitness → Gelenke & Belastung
+
+Die kompakte Karte zeigt vier Gelenkgruppen, aufeinanderfolgende Belastungstage, den Trend und sieben Tagesbalken. Die Werte sind Trainingsschätzungen. Grundlage sind gespeicherte Übungen des angemeldeten Kontos aus den letzten sieben lokalen Kalendertagen. Die Karte liest keine lokalen Selbsteinschätzungen und schreibt keine Gesundheitsdaten. Bei Fehlern kann die Abfrage wiederholt werden. Der Bereich **Berechnung & Datenstand** erklärt die Quelle.
+
+sync-web.cjs übernimmt die Berechnung aus recovery-calendar.ts mit den bereits synchronisierten Calisthenics-Daten. render-check.cjs prüft die Kontoabfrage, Seitenwechsel nach 500 Datensätzen, Datenlücken, Wiederholung, Trends und Details mit synthetischen Daten. Der Offline-Emulator verwendet weiter die isolierte Navigation für Health Connect.

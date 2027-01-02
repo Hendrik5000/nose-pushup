@@ -195,6 +195,12 @@ sources.push([
   "cali-paths.ts",
   between(read("calisthenics"), "export type CaliUnit", "export type FatigueLevel"),
 ]);
+sources.push([
+  "recovery-calendar.ts",
+  read("recovery-calendar")
+    .replace('"./calisthenics"', '"./cali-paths.ts"')
+    .replace('"./training-dates"', '"./training-dates.ts"'),
+]);
 // Native and Web use the same search, recency, units, skill progress and exercise families.
 for (const name of ["exercise-library", "exercise-tone", "workout-history"])
   sources.push([name + ".ts", read(name).replace('"./calisthenics"', '"./cali-paths"')]);
