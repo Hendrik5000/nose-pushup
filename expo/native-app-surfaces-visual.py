@@ -44,6 +44,8 @@ SETTINGS_SEARCH = "In Einstellungen suchen"
 SETTINGS_APP_QUERY = "Gemini API"
 SETTINGS_APP_FIXTURE = "settings-gemini-api-mira"
 ALARM_FIXTURE = "alarm-0645-weekend-unsaved"
+NEXUS_LABELS = ("Chats", "Nexus · Cloud-Chats", "Nexus Chats durchsuchen", "Test-Lounge",
+                "1 ungelesene Nachricht", "Noch keine Direktnachrichten.", "Gespräch starten")
 
 PROFILE_BANNER_STATUS = "Banner · im Konto gespeichert"
 PROFILE_EDITOR = "Profil gestalten"
@@ -707,10 +709,8 @@ def capture_surfaces(visual, shots, news, permit):
         news.tap_app_label(visual, "Nexus öffnen")
         # Actual fixture room and current native status; no send or read-marker
         # mutation (never enter a room, favorite, profile edit or privacy setting).
-        nexus_labels = ("Chats", "Nexus · Cloud-Chats", "Nexus Chats durchsuchen", "Test-Lounge",
-                        "1 ungelesen", "Noch keine Direktnachrichten.", "Gespräch starten")
-        wait_surface(visual, news, nexus_labels)
-        shot("nexus", nexus_labels)
+        wait_surface(visual, news, NEXUS_LABELS)
+        shot("nexus", NEXUS_LABELS)
 
         library_top(visual, news, require_settings=True)
         tap_library_settings(visual, news)

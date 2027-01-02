@@ -4,7 +4,12 @@ import Search from "lucide-react-native/icons/search";
 import X from "lucide-react-native/icons/x";
 import { View, TextInput, Pressable, Tint } from "./Theme";
 
-export function NativeSettingsSearchField({ query, filter }) {
+export function NativeSettingsSearchField({
+  query,
+  filter,
+  resultCount = 0,
+  backgroundColor = "#191919",
+}) {
   const field = useRef(null);
   const finish = () => {
     field.current?.blur();
@@ -12,13 +17,15 @@ export function NativeSettingsSearchField({ query, filter }) {
   };
   return (
     <View
+      originalColors
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 14,
+        gap: 10,
+        minHeight: 48,
         paddingHorizontal: 14,
         borderRadius: 24,
-        backgroundColor: "#191919",
+        backgroundColor,
       }}
     >
       <Tint icon={Search} size={19} color="#ccc" />
@@ -29,6 +36,15 @@ export function NativeSettingsSearchField({ query, filter }) {
         submitBehavior="blurAndSubmit"
         onSubmitEditing={finish}
         accessibilityLabel="In Einstellungen suchen"
+        accessibilityHint={
+          query.trim()
+            ? resultCount === 1
+              ? "Ein Treffer gefunden"
+              : resultCount + " Treffer gefunden"
+            : "Suche nach Einstellung, App oder Kurzbeschreibung."
+        }
+        autoComplete="off"
+        autoCorrect={false}
         placeholder="In Einstellungen suchen"
         placeholderTextColor="#aaa"
         value={query}

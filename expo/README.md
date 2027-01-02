@@ -227,3 +227,9 @@ Im Werkzeugkatalog starten. Das Metronom speichert das Tempo je Konto auf dem Ge
 Das Rad übernimmt die Web-Berechnung aus workout-wheel.ts und lädt Übungen und eigene Bestwerte über Supabase. „Los geht’s“ öffnet die Trainingsansicht. Ein vorhandener Entwurf hat Vorrang. Pro Satz sind im nativen Training höchstens 100 Wiederholungen bzw. Sekunden möglich. Drehung auch mit reduzierter Bewegung prüfen. Ohne Katalog ist das Rad mit Richtwerten nutzbar, der Trainingsstart entfällt.
 
 Mira lokal mit „Öffne das Glücksrad“ oder „Metronom öffnen“ testen und die angezeigte Schaltfläche antippen. Spotlight bietet beim Werkzeugnamen denselben Einstieg. Das gilt auch für Maximalkraft, Hantelscheiben, Aufwärmen und Lauf und Kraft. Beide Wege öffnen nur den Dialog.
+
+## 1.0.20 · Nexus, Apps und Einstellungen
+
+Nexus nutzt die gemeinsamen Regeln aus nexus-notifications.ts. Beim langen Drücken auf einen Raum lassen sich Hinweise für dieses Konto auf dem Gerät stummschalten. Eine neue Nachricht im bereits geladenen Gespräch zeigt bei geöffneter Liste im Vordergrund kurz einen allgemeinen Hinweis. Die Vorschau und der Ungelesen-Zähler aktualisieren sich auch bei stummen Räumen. Ein leerer Ring bedeutet, dass die Anzahl unbekannt ist. Kein System-Push.
+
+Für den Gerätevergleich bei 320 und 390 Pixeln sowie großer Schrift jeweils beide Farbschemata prüfen. In der App-Übersicht leere Suche, Suche ohne Treffer, Spotlight und Bearbeiten vergleichen. In den Einstellungen Abstände, Trefferzahl und mehrzeilige Untertitel prüfen. App-spezifische Detailseiten bleiben teilweise offen.

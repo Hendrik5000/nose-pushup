@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Avatar } from "./Preferences";
 import { Alert } from "react-native";
 import {
@@ -15,6 +15,8 @@ import Panel from "lucide-react-native/icons/panel-left";
 import Plus from "lucide-react-native/icons/message-circle-plus";
 import Bell from "lucide-react-native/icons/bell";
 import Search from "lucide-react-native/icons/search";
+import BellOff from "lucide-react-native/icons/bell-off";
+import { inboxAlert } from "./nexus-inbox-alert";
 import Star from "lucide-react-native/icons/star";
 import { NewChat } from "./Nexus";
 import { MiraMark } from "./Art";
@@ -38,7 +40,7 @@ function when(date) {
       })
     : day;
 }
-export function NexusInbox({ uid, items, go, select, state, refresh }) {
+export function NexusInbox({ uid, items, go, select, state, refresh, inboxEvent, current }) {
   const [query, search] = useState(""),
     [filter, pick] = useState("all"),
     [adding, show] = useState(false),
@@ -48,6 +50,37 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
     [],
     (x) => Array.isArray(x) && x.every((id) => typeof id === "string"),
   );
+  const [muted, saveMuted, muteReady] = useLocal(
+    "nexus.muted." + uid,
+    [],
+    (x) => Array.isArray(x) && x.every((id) => typeof id === "string"),
+  );
+  const [notice, flash] = useState(null);
+  const muteRef = useRef(muted);
+  muteRef.current = muted;
+  const live = useRef(false);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!inboxEvent) return;
+    inboxEvent.current = (event) => {
+      if (!current()) return;
+      const body = inboxAlert(event, uid, items, muteReady ? muteRef.current : null);
+      if (body) flash({ body });
+    };
+    return () => {
+      inboxEvent.current = null;
+    };
+  }, [inboxEvent, items, current, uid, muteReady]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => flash(null), 2200);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const { light } = useTheme();
   const term = query.trim().toLowerCase();
   const key = (x) => x.kind + ":" + (x.room_id || x.conversation_id);
@@ -91,6 +124,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
     const id = key(x),
       name = x.other_name || "Chat",
       fav = stars.includes(id),
+      quiet = x.kind === "room" && muted.includes(x.room_id),
       unread = Number.isSafeInteger(x.unread) && x.unread > 0 ? x.unread : null,
       h = nexusHue(x.room_id || x.conversation_id);
     const avatar = x.other_avatar_url;
@@ -99,31 +133,42 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         key={id}
         onPress={() => select(x)}
         onLongPress={() => {
+          const allowed = () => live.current && current();
+          if (!allowed()) return;
+          const options = [];
           if (ready)
-            Alert.alert(name, undefined, [
-              {
-                text: fav ? "Aus Favoriten entfernen" : "Als Favorit merken",
-                onPress: () => save(fav ? stars.filter((k) => k !== id) : [...stars, id]),
+            options.push({
+              text: fav ? "Kein Favorit mehr" : "Als Favorit merken",
+              onPress: () => {
+                if (allowed()) save(fav ? stars.filter((k) => k !== id) : [...stars, id]);
               },
-              { text: "Abbrechen" },
-            ]);
+            });
+          if (x.kind === "room" && muteReady)
+            options.push({
+              text: quiet ? "Ton einschalten" : "Stummschalten",
+              onPress: () => {
+                if (!allowed()) return;
+                const ids = muteRef.current;
+                muteRef.current = ids.includes(x.room_id)
+                  ? ids.filter((k) => k !== x.room_id)
+                  : [...ids, x.room_id];
+                saveMuted(muteRef.current);
+                flash(null);
+              },
+            });
+          if (options.length)
+            Alert.alert(name, undefined, [...options, { text: "Abbrechen", style: "cancel" }]);
         }}
         originalColors
         style={({ pressed }) => ({
           ...row,
-          gap: 12,
+          gap: 13,
           minHeight: 72,
           paddingHorizontal: 10,
           paddingVertical: 8,
-          marginBottom: 4,
-          borderRadius: 18,
-          backgroundColor: light
-            ? pressed
-              ? "#e6e6e6"
-              : "#f5f5f5"
-            : pressed
-              ? "#191919"
-              : "#101010",
+          borderRadius: 16,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+          backgroundColor: pressed ? raised : "transparent",
         })}
       >
         {avatar ? (
@@ -136,8 +181,8 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
                 ? [`hsl(${h},80%,90%)`, `hsl(${(h + 34) % 360},70%,82%)`]
                 : [`hsl(${h},42%,32%)`, `hsl(${(h + 34) % 360},46%,19%)`]
             }
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            start={{ x: 0.1585, y: -0.0915 }}
+            end={{ x: 0.8415, y: 1.0915 }}
             style={{
               width: 48,
               height: 48,
@@ -150,7 +195,8 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               originalColors
               style={{
                 fontWeight: "700",
-                fontSize: 15,
+                fontSize: 15.2,
+                letterSpacing: -0.152,
                 color: "hsl(" + h + "," + (light ? 55 : 85) + "%," + (light ? 26 : 86) + "%)",
               }}
             >
@@ -164,51 +210,46 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             </Text>
           </LinearGradient>
         )}
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <View style={row}>
-            <Text
-              numberOfLines={1}
-              style={{ ...title, fontWeight: unread ? "700" : "600", flexShrink: 1 }}
-            >
+            <Text numberOfLines={1} style={{ ...title, flexShrink: 1, lineHeight: 24 }}>
               {name}
             </Text>
-            {fav && <Tint icon={Star} size={13} color="#badcff" />}
-          </View>
-          <Text style={{ ...soft, fontSize: 14.5 }} numberOfLines={1}>
-            {x.previewFailed
-              ? "Vorschau nicht verfügbar"
-              : x.preview ||
-                x.description ||
-                (x.kind === "group" ? "Gruppe" : "Noch keine Nachrichten")}
-          </Text>
-        </View>
-        {(x.last_message_at || unread) && (
-          <View
-            style={{
-              alignItems: "flex-end",
-              alignSelf: "stretch",
-              justifyContent: "space-between",
-              gap: 4,
-              paddingVertical: 2,
-            }}
-          >
+            {fav && <Tint icon={Star} size={13} color={light ? "#666" : "#bbb"} />}
+            {quiet && (
+              <View accessible accessibilityLabel="Stumm">
+                <Tint icon={BellOff} size={13} color={light ? "#666" : "#bbb"} />
+              </View>
+            )}
             {!!x.last_message_at && (
               <Text
                 originalColors={!!unread}
                 style={{
                   ...soft,
                   fontSize: 12,
-                  ...(unread ? { color: accent, fontWeight: "700" } : {}),
+                  marginLeft: "auto",
+                  paddingLeft: 8,
+                  fontVariant: ["tabular-nums"],
+                  ...(unread ? { color: accent, fontWeight: "600" } : {}),
                 }}
               >
                 {when(x.last_message_at)}
               </Text>
             )}
-            {!!unread && (
+          </View>
+          <View style={row}>
+            <Text style={{ ...soft, flex: 1, fontSize: 14.4, lineHeight: 21.6 }} numberOfLines={1}>
+              {x.previewFailed
+                ? "Vorschau nicht verfügbar"
+                : x.preview ||
+                  x.description ||
+                  (x.kind === "group" ? "Gruppe" : "Noch keine Nachrichten")}
+            </Text>
+            {unread ? (
               <View
                 originalColors
                 style={{
-                  backgroundColor: light ? "#24556d" : "#a4dfff",
+                  backgroundColor: quiet ? (light ? "#606060" : "#bbb") : accent,
                   borderRadius: 11,
                   minWidth: 21,
                   minHeight: 21,
@@ -219,15 +260,41 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               >
                 <Text
                   originalColors
-                  accessibilityLabel={(unread >= 100 ? "99+" : unread) + " ungelesen"}
-                  style={{ color: light ? "#fff" : "#101820", fontSize: 12, fontWeight: "700" }}
+                  accessibilityLabel={
+                    unread >= 100
+                      ? "Mehr als 99 ungelesene Nachrichten"
+                      : unread === 1
+                        ? "1 ungelesene Nachricht"
+                        : unread + " ungelesene Nachrichten"
+                  }
+                  style={{
+                    color: light ? "#fff" : "#101820",
+                    fontSize: 11.52,
+                    fontWeight: "700",
+                    fontVariant: ["tabular-nums"],
+                  }}
                 >
                   {unread >= 100 ? "99+" : unread}
                 </Text>
               </View>
-            )}
+            ) : !Number.isSafeInteger(x.unread) || x.unread < 0 ? (
+              <View
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel="Ungelesen-Status nicht verfügbar"
+                originalColors
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  borderWidth: 1.5,
+                  borderColor: light ? "#666" : "#bbb",
+                  opacity: 0.6,
+                }}
+              />
+            ) : null}
           </View>
-        )}
+        </View>
       </Pressable>
     );
   }
@@ -248,9 +315,9 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             style={{
               ...title,
               fontWeight: "700",
-              fontSize: 32,
-              lineHeight: 35,
-              letterSpacing: -0.98,
+              fontSize: 29.6,
+              lineHeight: 32.56,
+              letterSpacing: -1.036,
             }}
           >
             Chats
@@ -304,6 +371,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         }).map(([id, label]) => (
           <Pressable
             key={id}
+            accessibilityRole="button"
             accessibilityState={{ selected: filter === id }}
             onPress={() => pick(id)}
             style={{ minHeight: 44, justifyContent: "center" }}
@@ -313,8 +381,9 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               style={{
                 borderRadius: 16,
                 backgroundColor: filter === id ? (light ? "#dbe9ef" : "#233038") : raised,
-                paddingHorizontal: 13,
-                paddingVertical: 7,
+                paddingHorizontal: 14,
+                minHeight: 32,
+                justifyContent: "center",
               }}
             >
               <Text
@@ -372,7 +441,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               <Text
                 style={{
                   ...soft,
-                  fontSize: 12.8,
+                  fontSize: 13.12,
                   paddingHorizontal: 12,
                   paddingTop: 14,
                   paddingBottom: 4,
@@ -435,6 +504,30 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
           </Text>
         </Pressable>
       </ScrollView>
+      {notice && (
+        <View
+          originalColors
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            bottom: 80,
+            alignSelf: "center",
+            maxWidth: "92%",
+            backgroundColor: light ? "#101010" : "#fafafa",
+            paddingVertical: 10,
+            paddingHorizontal: 18,
+            borderRadius: 21,
+          }}
+        >
+          <Text
+            originalColors
+            accessibilityLiveRegion="polite"
+            style={{ color: light ? "#fff" : "#101010", fontSize: 13.76, textAlign: "center" }}
+          >
+            {notice.body}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

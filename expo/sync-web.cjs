@@ -19,6 +19,7 @@ const modules = [
   "mira-voice-transcript",
   "alo-calendar-day",
   "nexus-images",
+  "nexus-notifications",
   "rest-timer",
   "mira-reveal-plan",
   "mira-followup-suggestions",
