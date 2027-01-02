@@ -57,7 +57,7 @@ cache["expo-secure-store"] = {};
 cache["./MarketBlocks"] = { useLocal: () => [[], () => {}, true] };
 cache["./client"] = { db: { from: () => assert.fail("No real transport") } };
 function load(name) {
-  if (name.endsWith(".ts")) name = name.slice(0, -3);
+  if (name.endsWith(".ts") || name.endsWith(".js")) name = name.slice(0, -3);
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const file = [".js", ".ts", ".tsx"]
@@ -418,6 +418,143 @@ async function verifyNativeExerciseLibrary() {
     shell.includes('routeNow.current === "Übungen"') && shell.includes('go("Calisthenics", path)'),
   );
   assert(/page !== "Nexus"\s*&&\s*page !== "Übungen"/.test(shell));
+  // Actual result component with synthetic device adapter: opening and cancelling
+  // its consent dialog can never request permissions or write a record.
+  const RN = cache["react-native"];
+  const mockDb = cache["./client"].db;
+  const previous = { ...RN };
+  const existingAuth = mockDb.auth;
+  const alerts = [];
+  const requests = [];
+  const exports = [];
+  let identity = "owner";
+  let guest = false;
+  let granted = true;
+  try {
+    RN.Platform = { OS: "android", Version: 34 };
+    RN.AppState = { currentState: "active" };
+    RN.Alert = { alert: (...args) => alerts.push(args) };
+    RN.PermissionsAndroid = {
+      request: async (permission) => {
+        requests.push(permission);
+        return granted ? "granted" : "denied";
+      },
+      check: async () => granted,
+    };
+    RN.NativeModules = {
+      AloWorkoutHealthExport: {
+        exportWorkout: async (...args) => {
+          exports.push(args);
+          return true;
+        },
+      },
+    };
+    mockDb.auth = {
+      getSession: async () => ({
+        data: { session: { user: { id: identity, is_anonymous: guest } } },
+        error: null,
+      }),
+    };
+    const { NativeWorkoutHealthExport } = load("./NativeWorkoutHealthExport");
+    const { createWorkoutSession, startWorkoutSet, finishWorkoutSet } = load("./workout-session");
+    const { beginNativeWorkoutInterval, trackNativeWorkoutInterval } = load(
+      "./native-workout-interval",
+    );
+    const t = Date.now() - 15000;
+    const id = "97a531bf-7711-4c7a-9bfe-09f5bfc9e850";
+    const started = beginNativeWorkoutInterval(
+      startWorkoutSet(
+        createWorkoutSession({ sets: 1, reps: 2, restSeconds: 30, title: "Test" }, t, id),
+        t,
+      ),
+      t,
+    );
+    const completed = trackNativeWorkoutInterval(
+      started,
+      finishWorkoutSet({ ...started, currentReps: 2 }, t + 4000),
+      t + 4000,
+    );
+    assert.equal(NativeWorkoutHealthExport({ uid: "owner", session: started }), null);
+    assert.equal(
+      NativeWorkoutHealthExport({ uid: "owner", session: { ...completed, nativeInterval: null } }),
+      null,
+    );
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    const findExport = (disabled = false) =>
+      byLabel(
+        NativeWorkoutHealthExport({ uid: "owner", session: completed, disabled }),
+        "In Health Connect exportieren",
+      )[0];
+    assert(findExport(true).props.disabled);
+    const first = findExport();
+    first.props.onPress();
+    first.props.onPress();
+    assert.equal(alerts.length, 1, "one active prompt");
+    assert.deepEqual(requests, []);
+    assert.deepEqual(exports, []);
+    alerts.pop()[2][0].onPress();
+    await flush();
+    assert.deepEqual(requests, []);
+    assert.deepEqual(exports, []);
+    guest = true;
+    findExport().props.onPress();
+    alerts.pop()[2][1].onPress();
+    await flush();
+    assert.deepEqual(requests, []);
+    assert.deepEqual(exports, []);
+    guest = false;
+    identity = "other-owner";
+    findExport().props.onPress();
+    alerts.pop()[2][1].onPress();
+    await flush();
+    assert.deepEqual(requests, []);
+    assert.deepEqual(exports, []);
+    identity = "owner";
+    granted = false;
+    findExport().props.onPress();
+    alerts.pop()[2][1].onPress();
+    await flush();
+    assert.deepEqual(requests, ["android.permission.health.WRITE_EXERCISE"]);
+    assert.deepEqual(exports, []);
+    granted = true;
+    for (const width of [320, 390, 768]) {
+      dimensions = { width, height: 800, fontScale: 1 };
+      for (const mode of [false, true]) {
+        light = mode;
+        const button = findExport();
+        assert.equal(button.props.style({ pressed: false }).minHeight, 48);
+        button.props.onPress();
+        alerts.pop()[2][1].onPress();
+        await flush();
+      }
+    }
+    assert.equal(exports.length, 6);
+    assert(
+      exports.every(
+        (args) =>
+          JSON.stringify(args) ===
+          JSON.stringify([
+            id,
+            t,
+            t + 4000,
+            -new Date(t).getTimezoneOffset(),
+            -new Date(t + 4000).getTimezoneOffset(),
+          ]),
+      ),
+    );
+    RN.Platform = { OS: "android", Version: 33 };
+    assert.equal(NativeWorkoutHealthExport({ uid: "owner", session: completed }), null);
+  } finally {
+    for (const key of ["Platform", "AppState", "Alert", "PermissionsAndroid", "NativeModules"]) {
+      if (key in previous) RN[key] = previous[key];
+      else delete RN[key];
+    }
+    if (existingAuth) mockDb.auth = existingAuth;
+    else delete mockDb.auth;
+  }
+  console.log(
+    "Actual workout export UI: disabled or missing interval, one prompt, cancel, guest, account, permission, 320/390/768 both themes passed",
+  );
   console.log(
     "Native exercise source, account read/lease, shared search, bests/history, favorites, path navigation, actual JSX 320/390/768/1024 dark/light and large text passed",
   );

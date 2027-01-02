@@ -30,13 +30,13 @@ class HealthUsageActivity : Activity() {
             textSize = 17f
             text = """Gesundheitsdaten in Alo
 
-Auf deinen Wunsch liest Alo nur die von dir ausgewählten heutigen Summen für Schritte, aktive Energie und Schlaf aus Health Connect. Die Abfrage läuft nur beim ausdrücklichen Laden der Auswahl. Alo schreibt keine Werte in Health Connect.
+Auf deinen Wunsch liest Alo nur die von dir ausgewählten heutigen Summen für Schritte, aktive Energie und Schlaf aus Health Connect. Die Abfrage läuft nur beim ausdrücklichen Laden der Auswahl. Nur wenn du nach einem abgeschlossenen Training ausdrücklich den Export bestätigst und das Android-Schreibrecht für Training erteilst, schreibt Alo dessen echtes Start-/Endzeitfenster als Training in Health Connect. Dies ist unabhängig vom Alo-Kontospeichern.
 
 Zusätzlich kannst du einzeln den heutigen durchschnittlichen Puls, die Distanz, die Trainingsdauer und das durchschnittliche Gewicht abfragen. Diese zusätzliche Vorschau bleibt ausschließlich auf diesem Gerät.
 
 Die bisherige Vorschau bleibt auf diesem Gerät. Nur wenn du „Im Alo-Konto speichern“ wählst, werden die ausgewählten Tageswerte in deinem bestehenden Alo-Konto bei Supabase gespeichert. Sie ersetzen die entsprechenden Werte für diesen Tag und sind auch auf der Website sichtbar.
 
-Du kannst die Leserechte in den Android-Einstellungen unter Health Connect jederzeit entziehen. Das entfernt keine bereits in deinem Alo-Konto gespeicherten Werte."""
+Du kannst die Lese- und Schreibrechte in den Android-Einstellungen unter Health Connect jederzeit entziehen. Das entfernt keine bereits in deinem Alo-Konto gespeicherten Werte."""
         }
         setContentView(ScrollView(this).apply { addView(message) })
     }

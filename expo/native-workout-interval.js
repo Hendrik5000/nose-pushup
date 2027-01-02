@@ -1,12 +1,15 @@
 const MAX_WINDOW_MS = 24 * 60 * 60 * 1000;
 const MIN_WALL_MS = Date.UTC(2000, 0, 1);
 const validWall = (wall) => Number.isSafeInteger(wall) && wall >= MIN_WALL_MS;
+const validOffset = (minutes) =>
+  Number.isSafeInteger(minutes) && minutes >= -1080 && minutes <= 1080;
+const offsetAtEvent = (wall) => -new Date(wall).getTimezoneOffset();
 
 function intervalOf(session) {
   const v = session?.nativeInterval;
   if (
     !v ||
-    v.version !== 1 ||
+    ![1, 2].includes(v.version) ||
     typeof session.id !== "string" ||
     v.sessionId !== session.id ||
     !validWall(v.startMs) ||
@@ -15,7 +18,10 @@ function intervalOf(session) {
     v.lastMs - v.startMs > MAX_WINDOW_MS ||
     (session.phase === "completed"
       ? !validWall(v.endMs) || v.endMs !== v.lastMs || v.endMs <= v.startMs
-      : v.endMs !== null)
+      : v.endMs !== null) ||
+    (v.version === 2 &&
+      (!validOffset(v.startOffset) ||
+        (session.phase === "completed" ? !validOffset(v.endOffset) : v.endOffset !== null)))
   )
     return null;
   return v;
@@ -39,9 +45,19 @@ export function beginNativeWorkoutInterval(session, wall) {
     session.elapsedBeforePauseMs !== 0
   )
     return withoutInterval(session);
+  const startOffset = offsetAtEvent(wall);
+  if (!validOffset(startOffset)) return withoutInterval(session);
   return {
     ...session,
-    nativeInterval: { version: 1, sessionId: session.id, startMs: wall, lastMs: wall, endMs: null },
+    nativeInterval: {
+      version: 2,
+      sessionId: session.id,
+      startMs: wall,
+      lastMs: wall,
+      endMs: null,
+      startOffset,
+      endOffset: null,
+    },
   };
 }
 
@@ -56,9 +72,16 @@ export function trackNativeWorkoutInterval(previous, next, wall) {
     return withoutInterval(next);
   const completed = next.phase === "completed";
   if (completed && (previous.phase !== "active" || wall <= v.startMs)) return withoutInterval(next);
+  const endOffset = completed && v.version === 2 ? offsetAtEvent(wall) : null;
+  if (completed && v.version === 2 && !validOffset(endOffset)) return withoutInterval(next);
   return {
     ...next,
-    nativeInterval: { ...v, lastMs: wall, endMs: completed ? wall : null },
+    nativeInterval: {
+      ...v,
+      lastMs: wall,
+      endMs: completed ? wall : null,
+      ...(v.version === 2 ? { endOffset } : {}),
+    },
   };
 }
 
@@ -82,4 +105,12 @@ export function nativeWorkoutWindow(session, now = Date.now()) {
   const v = intervalOf(session);
   if (session?.phase !== "completed" || !v || !validWall(now) || v.endMs > now) return null;
   return { startMs: v.startMs, endMs: v.endMs };
+}
+
+/** Only sessions that recorded both real endpoint offsets can leave Alo. */
+export function nativeWorkoutExportWindow(session, now = Date.now()) {
+  const window = nativeWorkoutWindow(session, now);
+  const v = intervalOf(session);
+  if (!window || v?.version !== 2) return null;
+  return { ...window, startOffset: v.startOffset, endOffset: v.endOffset };
 }

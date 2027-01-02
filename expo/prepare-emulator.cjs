@@ -28,6 +28,7 @@ const BLOCKED_PERMISSIONS = Object.freeze([
   "android.permission.health.READ_HEART_RATE",
   "android.permission.health.READ_DISTANCE",
   "android.permission.health.READ_EXERCISE",
+  "android.permission.health.WRITE_EXERCISE",
   "android.permission.health.READ_WEIGHT",
 ]);
 
@@ -451,6 +452,32 @@ import com.facebook.react.bridge.ReactMethod
 class DeviceHaptics(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     override fun getName() = "AloDeviceHaptics"
     @ReactMethod fun tapHaptic(result: Promise) { result.resolve(false) }
+}
+`;
+  // The isolated visual application must never write the device's health database.
+  for (const [file, sha] of [
+    ["WorkoutHealthExport.kt", "2c1024732d6746082b711161c9b15cbb5191df75bd062489ef37ee04effdff06"],
+    [
+      "native-workout-health-bridge.js",
+      "29b0486d53d0a7dae715f7babb4ef24e5e2bfc4a113c2bdc65f5a9b9364159bd",
+    ],
+  ]) {
+    if (
+      !output[file] ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review native workout export source: " + file);
+  }
+  output["native-workout-health-bridge.js"] =
+    "export function nativeWorkoutHealthBridge() { return null; }\n";
+  output["WorkoutHealthExport.kt"] = `package app.lovable.nosypushup
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+class WorkoutHealthExport(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloWorkoutHealthExport"
+    @ReactMethod fun exportWorkout(id: String, start: Double, end: Double, startOffset: Double, endOffset: Double, result: Promise) { result.resolve(false) }
 }
 `;
   for (const [file, source] of Object.entries(output)) {

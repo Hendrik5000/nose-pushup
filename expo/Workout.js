@@ -20,6 +20,7 @@ import {
   correctCompletedWorkoutSet,
 } from "./workout-session";
 import { formatRest } from "./rest-timer";
+import { NativeWorkoutHealthExport } from "./NativeWorkoutHealthExport";
 import {
   beginNativeWorkoutInterval,
   trackNativeWorkoutInterval,
@@ -579,6 +580,12 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
                       <Text style={copy}>Ende · {dateTime(recordedWindow.endMs)}</Text>
                     </View>
                   )}
+                  <NativeWorkoutHealthExport
+                    key={uid + ":" + session.id}
+                    uid={uid}
+                    session={session}
+                    disabled={busy || !!pending}
+                  />
                   <Text style={copy}>Wie anstrengend war es? · {rpe ?? "Optional"}</Text>
                   <View style={{ ...row, flexWrap: "wrap" }}>
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (

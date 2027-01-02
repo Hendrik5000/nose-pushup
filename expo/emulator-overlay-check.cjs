@@ -167,12 +167,14 @@ assert.deepEqual(
     "PdfWorkshop.kt",
     "Preferences.js",
     "Program.js",
+    "WorkoutHealthExport.kt",
     "index.js",
     "more-data.js",
     "native-haptic-bridge.js",
     "native-image-workshop-bridge.js",
     "native-launcher-linking.js",
     "native-pdf-bridge.js",
+    "native-workout-health-bridge.js",
   ],
 );
 for (const file of ["Answer.js", "News.js", "Health.js"])
@@ -260,6 +262,22 @@ for (const file of ["DeviceHaptics.kt", "native-haptic-bridge.js"])
       }),
     /Review native haptic source/,
   );
+assert(
+  guarded["WorkoutHealthExport.kt"].includes('override fun getName() = "AloWorkoutHealthExport"'),
+);
+assert(guarded["WorkoutHealthExport.kt"].includes("result.resolve(false)"));
+assert(!guarded["WorkoutHealthExport.kt"].includes("insertRecords"));
+assert(!guarded["WorkoutHealthExport.kt"].includes("alo.health.workout.export.v1"));
+assert(!guarded["native-workout-health-bridge.js"].includes("NativeModules"));
+for (const file of ["WorkoutHealthExport.kt", "native-workout-health-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native workout export source/,
+  );
 assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
 assert.equal(
   guarded["native-capsule-date-bridge.js"],
@@ -342,6 +360,7 @@ assert(
 assert(!guarded["more-data.js"].includes("./sports-fetch"));
 assert.equal(guarded["Theme.js"], sources["Theme.js"]);
 assert(BLOCKED_PERMISSIONS.includes("android.permission.POST_PROMOTED_NOTIFICATIONS"));
+assert(BLOCKED_PERMISSIONS.includes("android.permission.health.WRITE_EXERCISE"));
 for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
   assert(BLOCKED_PERMISSIONS.includes("android.permission.health.READ_" + type));
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
