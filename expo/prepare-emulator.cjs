@@ -282,6 +282,17 @@ function isolateEmulatorExternalNavigation(sources) {
     reminderSchedule,
     'throw IllegalStateException("Offline-UI-Test")',
   );
+  // The actual home-screen widget is production-only. Replace the exact
+  // reviewed Kotlin source in the disposable offline tree; no URI or
+  // provider class is compiled or registered for the emulator.
+  const widgetSource = output["AloQuickAccessWidget.kt"];
+  if (
+    typeof widgetSource !== "string" ||
+    require("node:crypto").createHash("sha256").update(widgetSource).digest("hex") !==
+      "7018a4ac7816602a9b6f7dacac2d45c15cec7f764bab23fb485cc45b9b9fbcf8"
+  )
+    throw Error("Review native widget source before offline isolation");
+  output["AloQuickAccessWidget.kt"] = "package app.lovable.nosypushup\n";
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
@@ -387,7 +398,10 @@ function isolateEmulatorManifest(doc) {
   // The actual offline package cannot register the app's local reminder receiver.
   if (Array.isArray(app[0].receiver))
     app[0].receiver = app[0].receiver.filter(
-      (item) => !/(?:^|\.)AloDeviceReminderReceiver$/.test(item.$?.["android:name"] ?? ""),
+      (item) =>
+        !/(?:^|\.)(?:AloDeviceReminderReceiver|AloQuickAccessWidget)$/.test(
+          item.$?.["android:name"] ?? "",
+        ),
     );
   let launcher = false;
   for (const kind of ["activity", "activity-alias", "receiver", "service"]) {
