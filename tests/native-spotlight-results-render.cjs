@@ -66,7 +66,7 @@ const cache = {
   "./Art": { MiraMark: "MiraMark" },
 };
 function load(name) {
-  if (name.startsWith("./") && name.endsWith(".ts")) name = name.slice(0, -3);
+  if (name.startsWith("./")) name = name.replace(/\.(?:js|tsx?)$/, "");
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const file = [".js", ".tsx", ".ts"]
